@@ -7,8 +7,8 @@ import CodeBlock from "@/components/CodeBlock";
 export const metadata: Metadata = {
   title: "Troubleshooting",
   description:
-    "Find the right Easy DevOps log for each service mode, recover a service stopped by an older update, repair a service that runs an older version than the CLI, confirm what the service is really doing, tell a clean stop from a crash, and fix the known install, UAC, runtime and Hub problems.",
-  keywords: ["Easy DevOps troubleshooting", "Easy DevOps service recovery", "Easy DevOps 1.4.7", "Easy DevOps 1.4.9", "Easy DevOps 1.4.6", "ezz service recover", "ezz service repair", "WinSW service", "sc.exe query EasyDevOps", "systemctl easy-devops", "service crash loop", "EPERM rename jobs.owner", "version drift", "node.exe is missing from the read-back", "ProgramData is not empty", "daemon-supervisor.cmd", "Hub says PM2 not installed"],
+    "Find the right Easy DevOps log for each service mode, recover a service stopped by an older update, repair a service that runs an older version than the CLI, confirm what the service is really doing, tell a clean stop from a crash, and fix the known install, UAC, runtime, SSL, nginx, certificate and Hub problems.",
+  keywords: ["Easy DevOps troubleshooting", "Easy DevOps service recovery", "Easy DevOps 1.4.10", "Easy DevOps 1.4.9", "Easy DevOps 1.4.7", "Easy DevOps 1.4.6", "ezz service recover", "ezz service repair", "WinSW service", "sc.exe query EasyDevOps", "systemctl easy-devops", "service crash loop", "EPERM rename jobs.owner", "version drift", "node.exe is missing from the read-back", "ProgramData is not empty", "daemon-supervisor.cmd", "Hub says PM2 not installed", "does not route the challenge", "automatic renewal does not stop nginx", "needs_stop_confirmation", "Operator folder access failed", "elevation_required", "hand-edited nginx config", "default_server_conflict", "cert_in_use", "replacement_mismatch", "backup did not verify", "config upgrade failed", "boot restore"],
   alternates: { canonical: "/docs/troubleshooting" },
   openGraph: {
     type: "article",
@@ -36,6 +36,7 @@ const badge143 = `${badgeBase} border-primary/25 bg-primary/10 text-primary`;
 const badge145 = `${badgeBase} border-primary/25 bg-primary/10 text-primary`;
 const badge147 = `${badgeBase} border-primary/25 bg-primary/10 text-primary`;
 const badge147only = `${badgeBase} border-amber-500/30 bg-amber-500/10 text-amber-500`;
+const badge1410 = `${badgeBase} border-primary/25 bg-primary/10 text-primary`;
 
 export default function TroubleshootingPage() {
   return (
@@ -211,7 +212,9 @@ Scheduled restart job                                  # systemd will try again`
         daemon problems found on the same servers — the version drift and the state-file crash.
         Entries marked <span className={badge147only}>1.4.7 only</span> are problems in 1.4.7
         itself, found on real Windows servers after it was published: 1.4.8 will fix them, and until
-        then each entry gives the commands that keep that server running.
+        then each entry gives the commands that keep that server running. Entries marked{" "}
+        <span className={badge1410}>new in 1.4.10</span> cover the new checks, messages and fixes
+        added in 1.4.10.
       </p>
 
       <h3 id="runtime-read-back-1-4-7" className="text-base font-bold mt-8 mb-3 text-foreground">
@@ -767,8 +770,8 @@ sudo fuser -v /root/.config/easy-devops/easy-devops.sqlite*`}</CodeBlock>
       </p>
 
       <h3 id="version-drift" className="text-base font-bold mt-8 mb-3 text-foreground">
-        The service runs an older version than the CLI
-        <span className={badge147}>fixed in 1.4.7</span>
+        Version mismatch: the service runs a different version than the CLI
+        <span className={badgeAny}>any version</span>
       </h3>
       <p className="text-sm text-muted leading-relaxed mb-2">
         <strong className="text-foreground">Symptom.</strong> In Windows Server mode,{" "}
@@ -792,11 +795,27 @@ sudo fuser -v /root/.config/easy-devops/easy-devops.sqlite*`}</CodeBlock>
         second copy to compare.
       </p>
       <p className="text-sm text-muted leading-relaxed mb-2">
-        <strong className="text-foreground">Fix.</strong> From an Administrator PowerShell:
+        <strong className="text-foreground">What it means.</strong> The background service is running a
+        different Easy DevOps version from the CLI you just typed. It is not a crash: the service kept
+        the old code, with the old limits. On Windows Server the service has its own copy under{" "}
+        <code className={C}>C:\ProgramData\easy-devops\runtime\app</code>, so an update that only
+        changes the global npm package — a plain <code className={C}>npm i -g easy-devops</code>, or a
+        new per-user Node — leaves the service behind. On Linux the unit and the CLI can disagree the
+        same way after an npm update or a runtime change.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Fix on Windows Server.</strong> From an Administrator
+        PowerShell:
       </p>
       <CodeBlock lang="powershell" filename="Windows Server, Administrator PowerShell">{`ezz service status      # Service version and CLI version
 ezz service repair      # copies the installed package to the runtime
 ezz service status      # both versions now match`}</CodeBlock>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Fix on Linux.</strong> From a terminal:
+      </p>
+      <CodeBlock lang="bash" filename="Linux">{`ezz service status
+sudo ezz service repair
+ezz service status`}</CodeBlock>
       <p className="text-sm text-muted leading-relaxed mb-3">
         After a plain <code className={C}>npm i -g easy-devops</code>, the next ordinary
         command — <code className={C}>ezz service status</code>, for example — notices that
@@ -810,6 +829,7 @@ ezz service status      # both versions now match`}</CodeBlock>
         command has to be run once, by a person. If the versions still differ afterwards,
         the runtime copy could not be replaced — read{" "}
         <code className={C}>ezz service status</code> for the reason and the wrapper log.
+        <code className={C}>ezz update</code> does both steps for you in one command.
       </p>
 
       <h3 id="daemon-eperm-rename" className="text-base font-bold mt-8 mb-3 text-foreground">
@@ -1377,6 +1397,384 @@ ezz service stop`}</CodeBlock>
           PM2 on Windows Server
         </a>
         .
+      </p>
+
+      <h3 id="nginx-challenge-not-routed" className="text-base font-bold mt-8 mb-3 text-foreground">
+        &quot;this server&apos;s nginx answered but does not route the challenge&quot;
+        <span className={badge1410}>new in 1.4.10</span>
+      </h3>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Symptom.</strong> Issuing or renewing a certificate over HTTP-01 stops in
+        preflight with{" "}
+        <code className={C}>
+          this server&apos;s nginx answered but does not route the challenge for &lt;domain&gt; (config: &lt;file&gt;,
+          reason: &lt;reason&gt;)
+        </code>
+        . The reason is one of <em>no challenge location</em>, <em>hand-edited</em>,{" "}
+        <em>redirect or return before locations</em> or <em>no server block for this name</em>. The config line names
+        the nginx file that answered, or <code className={C}>none: the default server answered</code>.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Cause.</strong> Your nginx answered on port 80 (or on port 443 after a
+        redirect), so DNS and ports are fine. The server block that matched does not send{" "}
+        <code className={C}>/.well-known/acme-challenge/</code> to the local challenge listener: the location is
+        missing, the file was edited by hand, a <code className={C}>return</code> or redirect runs before the
+        locations, or no server block exists for the name yet.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Fix.</strong> Use the one-click fix:
+      </p>
+      <ul className="list-disc pl-5 space-y-1.5 text-sm text-muted leading-relaxed mb-3">
+        <li>Dashboard: SSL page, on the failed attempt — press the fix button, review the diff, confirm.</li>
+        <li>
+          CLI: <code className={C}>ezz ssl issue &lt;domain&gt;</code> or{" "}
+          <code className={C}>ezz ssl renew &lt;domain&gt;</code> prints the diff and asks whether to apply it;{" "}
+          <code className={C}>--yes</code> applies it without asking.
+        </li>
+        <li>
+          Hub: <code className={C}>hub:manageSSL {"{"} action: &quot;fixChallenge&quot;, domain, confirm {"}"}</code>.
+        </li>
+      </ul>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        The fix backs the file up first, then either regenerates a managed config or inserts only the challenge
+        location into a hand-edited one, tests with <code className={C}>nginx -t</code> and reloads. On failure it
+        restores the previous bytes and reloads again. Then retry the issue or renewal. If the reason is{" "}
+        <em>redirect or return before locations</em>, remove or move that directive in the file by hand first.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-8">
+        If there is no certificate request involved and you only want the challenge location added, API:{" "}
+        <code className={C}>POST /api/ssl/fix-challenge/:domain</code>.
+      </p>
+
+      <h3 id="redirect-not-reaching-challenge" className="text-base font-bold mt-8 mb-3 text-foreground">
+        &quot;a redirect sends Let&apos;s Encrypt to https://… and that does not reach this server&apos;s challenge&quot;
+        <span className={badge1410}>new in 1.4.10</span>
+      </h3>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Symptom.</strong> Preflight reports{" "}
+        <code className={C}>
+          a redirect sends Let&apos;s Encrypt to https://&lt;domain&gt;, and that does not reach this server&apos;s
+          challenge (HTTP &lt;status&gt;)
+        </code>
+        .
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Cause.</strong> The public HTTP request redirects to HTTPS, and this
+        server&apos;s own port 443 does answer the challenge when asked directly. Something between the public
+        name and this server — DNS, a CDN, a proxy, Cloudflare&apos;s proxy setting — is serving the HTTPS request
+        or sending it somewhere else, so the token never arrives here.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-8">
+        <strong className="text-foreground">Fix.</strong> Check what serves{" "}
+        <code className={C}>https://&lt;domain&gt;</code> publicly: point the DNS A/AAAA record at this server,
+        check the CDN or proxy origin setting, or turn off the HTTPS redirect for{" "}
+        <code className={C}>/.well-known/acme-challenge/</code>. If the older message{" "}
+        <code className={C}>
+          Cloudflare &apos;Always Use HTTPS&apos; or a redirect sends Let&apos;s Encrypt to https for &lt;domain&gt;
+        </code>{" "}
+        appears, there is no domain server block yet (a first issuance): turn off Cloudflare &quot;Always Use
+        HTTPS&quot; (or the port-80 redirect) for that domain until the first certificate exists.
+      </p>
+
+      <h3 id="automatic-renewal-no-stop" className="text-base font-bold mt-8 mb-3 text-foreground">
+        &quot;automatic renewal does not stop nginx&quot;
+        <span className={badge1410}>new in 1.4.10</span>
+      </h3>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Symptom.</strong> Automatic renewal fails with{" "}
+        <code className={C}>
+          automatic renewal does not stop nginx; renew by hand (SSL page → Renew, confirm the brief stop) or fix:
+          &lt;fix&gt;
+        </code>
+        . The dashboard shows a failing-renewal banner and <code className={C}>ezz ssl list</code> marks the
+        certificate <code className={C}>FAILING</code>.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Cause.</strong> Automatic renewal never stops nginx. It uses proxy mode
+        whenever nginx is running, whatever <code className={C}>sslChallengeMode</code> says, and it never falls
+        back to standalone. The preflight failed — usually the challenge location is missing on port 80 or 443, or
+        a redirect or Cloudflare setting blocks it. <code className={C}>nginx</code> was not stopped and no
+        certificate was issued.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-8">
+        <strong className="text-foreground">Fix.</strong> Follow the fix named after{" "}
+        <code className={C}>fix:</code> in the message. For a missing challenge location use the one-click fix
+        above, then wait for the next run or renew manually. If you must renew right now and proxy mode cannot
+        work, renew by hand from the SSL page → Renew and confirm the brief nginx stop (CLI:{" "}
+        <code className={C}>--allow-stop</code>). If nginx is not running, standalone is allowed automatically.
+      </p>
+
+      <h3 id="needs-stop-confirmation" className="text-base font-bold mt-8 mb-3 text-foreground">
+        &quot;needs_stop_confirmation&quot; / &quot;Stop nginx for a few seconds?&quot;
+        <span className={badge1410}>new in 1.4.10</span>
+      </h3>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Symptom.</strong> Issuing or renewing a certificate by hand returns{" "}
+        <code className={C}>409 needs_stop_confirmation</code> with{" "}
+        <code className={C}>Standalone mode stops nginx for a few seconds to answer the ACME HTTP-01 challenge for
+        &lt;domain&gt;.</code> The CLI asks <code className={C}>Stop nginx for a few seconds?</code> and the API
+        reports <code className={C}>needs_stop_confirmation</code>.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Cause.</strong> Proxy mode cannot answer the challenge (for example
+        nginx is running but the domain config has no usable challenge location), so the only route is standalone:
+        nginx must stop briefly. Easy DevOps never stops nginx without an explicit yes for that one action.{" "}
+        <code className={C}>--yes</code> does not answer this question.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-8">
+        <strong className="text-foreground">Fix.</strong> In the dashboard confirm the prompt on the SSL page; in
+        the CLI answer Yes at the prompt or pass <code className={C}>--allow-stop</code> with{" "}
+        <code className={C}>ezz ssl issue|renew</code>; from the API or Hub send{" "}
+        <code className={C}>allowStop: true</code> (exact boolean) after you have confirmed. Answer No and nginx is
+        not touched. Better still, use the one-click challenge fix so proxy mode works and no stop is needed.
+      </p>
+
+      <h3 id="operator-folder-access-failed" className="text-base font-bold mt-8 mb-3 text-foreground">
+        &quot;Operator folder access: failed&quot;
+        <span className={badge1410}>new in 1.4.10</span>
+      </h3>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Symptom.</strong> On Windows Server, <code className={C}>ezz service
+        status</code> prints <code className={C}>Operator folder access: failed — &lt;reason&gt;</code>, or the
+        post-update step printed a warning that your account could not be given access to the nginx or SSL folder.
+        A non-elevated dashboard cannot write those folders.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Cause.</strong> The grant step changes the folder&apos;s own access
+        list with <code className={C}>icacls</code>, saves it first, grants your account inherited Modify, reads it
+        back and restores the previous list if anything is wrong. The failure can be a folder that does not exist
+        yet, a folder outside the allowed paths, a missing operator record, or Windows refusing the change. The
+        service still starts and keeps working; only your non-elevated account is affected.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-8">
+        <strong className="text-foreground">Fix.</strong> From an Administrator PowerShell, signed in as the
+        account that runs Easy DevOps:
+      </p>
+      <CodeBlock lang="powershell" filename="Administrator PowerShell">{`ezz service status       # shows the failed folder and the reason
+ezz service repair       # re-applies the data, folder and key permissions
+ezz service status       # Operator folder access: ok`}</CodeBlock>
+      <p className="text-sm text-muted leading-relaxed mb-8">
+        If repair still fails, read the reason on the line: fix the path in Settings (<code className={C}>nginxDir</code>{" "}
+        and <code className={C}>sslDir</code> must be real absolute folders, not a drive root), then run repair
+        again. Certificate keys get the same treatment on repair and renewal: SYSTEM, Administrators, the service
+        account and your account.
+      </p>
+
+      <h3 id="dashboard-elevation-required" className="text-base font-bold mt-8 mb-3 text-foreground">
+        &quot;This dashboard cannot write …&quot; / elevation required
+        <span className={badge1410}>new in 1.4.10</span>
+      </h3>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Symptom.</strong> An nginx, SSL or domain action in the dashboard
+        answers <code className={C}>403 elevation_required</code> with a message such as{" "}
+        <code className={C}>This process cannot write to the nginx or SSL folder.</code> or{" "}
+        <code className={C}>EACCES: permission denied</code>, and a banner shows the exact command and shell.
+        From the CLI the same folder check prints the fix and offers{" "}
+        <code className={C}>Relaunch as administrator?</code> in a terminal.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Cause.</strong> The process running the dashboard or the command cannot
+        read and write the configured nginx and SSL folders. A web server cannot raise a UAC or sudo prompt, so
+        the dashboard never elevates and never asks for a password; it gives you the command instead.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-8">
+        <strong className="text-foreground">Fix.</strong> On Windows Server run the command it names from an
+        Administrator PowerShell once — <code className={C}>ezz service repair</code> (or run{" "}
+        <code className={C}>ezz --dash</code> from an Administrator PowerShell for this session). The banner
+        prints: <code className={C}>Run the same command from an Administrator PowerShell (ezz --dash), or once:
+        ezz service repair from an Administrator PowerShell, which gives your account access.</code> On Linux run
+        it with <code className={C}>sudo</code>, or set up <code className={C}>Settings → Linux Permissions</code>{" "}
+        once so the folders belong to your account. In a script nothing is relaunched: with the Windows Server fix
+        printed the exit code is 1 (<code className={C}>--yes</code> does not skip the check); for service
+        commands that need an administrator the exit code is 3.
+      </p>
+
+      <h3 id="hand-edited-config" className="text-base font-bold mt-8 mb-3 text-foreground">
+        &quot;was edited by hand&quot; / hand_edited
+        <span className={badge1410}>new in 1.4.10</span>
+      </h3>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Symptom.</strong> Saving a domain, deleting an in-use certificate or
+        renewing stops with <code className={C}>hand_edited</code> and a message that the nginx config{" "}
+        <code className={C}>was edited by hand</code>. The domain form marks the file; the API answers{" "}
+        <code className={C}>409 hand_edited</code>.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Cause.</strong> Easy DevOps stamps each generated domain config with a
+        managed header and a hash of its body. A file without that header, or whose body changed, is treated as
+        hand-edited. Easy DevOps will not silently replace your edits. A refused save writes nothing and takes no
+        backup.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-8">
+        <strong className="text-foreground">Fix.</strong> Keep your manual edits and change the file by hand, or
+        let Easy DevOps replace it with the generated config and keep your version as a backup first: answer the
+        domain form&apos;s overwrite prompt, call the API with <code className={C}>overwrite: true</code>, or run{" "}
+        <code className={C}>ezz domains edit &lt;domain&gt; --overwrite</code>.{" "}
+        <code className={C}>--yes</code> does not imply overwrite. For a certificate deletion that is refused
+        because a config was edited by hand, edit that file by hand or restore a managed version, then delete the
+        certificate again. To keep your edits while adding the ACME challenge location, use the one-click fix —
+        it inserts only the location.
+      </p>
+
+      <h3 id="reject-unknown-conflict" className="text-base font-bold mt-8 mb-3 text-foreground">
+        &quot;default_server_conflict&quot; / distribution default confirmation / needs_root
+        <span className={badge1410}>new in 1.4.10</span>
+      </h3>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Symptom.</strong> Turning on &quot;Reject unknown domains&quot; fails
+        with one of:
+      </p>
+      <ul className="list-disc pl-5 space-y-1.5 text-sm text-muted leading-relaxed mb-3">
+        <li>
+          <code className={C}>409 default_server_conflict</code> — another file already has a{" "}
+          <code className={C}>default_server</code> on port 80 or 443. The message lists the conflicting files.
+        </li>
+        <li>
+          <code className={C}>409 needs_confirmation</code> — the only conflict is the distribution default site{" "}
+          <code className={C}>sites-enabled/default</code> (or <code className={C}>000-default</code>).
+        </li>
+        <li>
+          <code className={C}>403 needs_root</code> (Linux) or <code className={C}>needs_permission</code>{" "}
+          (Windows) — the process cannot write the nginx files.
+        </li>
+      </ul>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Cause.</strong> nginx allows only one default server per port. Easy
+        DevOps will not add a second one and will not delete a distribution file behind your back.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-8">
+        <strong className="text-foreground">Fix.</strong> For a conflict in your own config, remove the extra{" "}
+        <code className={C}>default_server</code> from the listed file and try again. For the distribution default
+        site, confirm it: answer Yes in the dashboard, add{" "}
+        <code className={C}>--disable-distro-default</code> in the CLI (<code className={C}>--yes</code> does not
+        imply it), or send <code className={C}>confirmDisableDistroDefault: true</code> to the API. Easy DevOps
+        backs it up and disables it — a symlink is removed with its target kept, a regular file is moved — and
+        never deletes it. For <code className={C}>needs_root</code> or <code className={C}>needs_permission</code>,
+        run the command with <code className={C}>sudo</code> (Linux) or from an Administrator PowerShell (Windows).
+      </p>
+
+      <h3 id="cert-in-use" className="text-base font-bold mt-8 mb-3 text-foreground">
+        &quot;cert_in_use&quot; / &quot;replacement_mismatch&quot;
+        <span className={badge1410}>new in 1.4.10</span>
+      </h3>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Symptom.</strong> Deleting a certificate fails with{" "}
+        <code className={C}>cert_in_use</code> and lists the domains and config files that use it, or with{" "}
+        <code className={C}>replacement_mismatch</code> and lists the names the replacement does not cover.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Cause.</strong> At least one enabled domain or nginx config still
+        points at the certificate. Deleting it would leave nginx pointing at missing files. The refusal gives you
+        three choices: <em>renew</em>, <em>replace</em> or <em>remove-https</em>. A replacement certificate must
+        exist, be usable and cover every affected domain name, otherwise it is refused before anything changes.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-8">
+        <strong className="text-foreground">Fix.</strong> Choose one:
+      </p>
+      <ul className="list-disc pl-5 space-y-1.5 text-sm text-muted leading-relaxed mb-8">
+        <li>Renew the certificate and keep serving it.</li>
+        <li>
+          Replace it: pick another existing certificate that covers every affected name. CLI:{" "}
+          <code className={C}>ezz ssl delete &lt;domain&gt; --in-use=replace --replacement &lt;certificate&gt;</code>;
+          API: <code className={C}>inUse: &quot;replace&quot;, replacement: &quot;&lt;certificate&gt;&quot;</code>.
+        </li>
+        <li>
+          Remove HTTPS from those domains, then delete: CLI{" "}
+          <code className={C}>ezz ssl delete &lt;domain&gt; --in-use=remove-https</code>; API{" "}
+          <code className={C}>inUse: &quot;remove-https&quot;</code>.
+        </li>
+      </ul>
+      <p className="text-sm text-muted leading-relaxed mb-8">
+        Replace and remove-https back up the configs and domain record, change them, regenerate, test with{" "}
+        <code className={C}>nginx -t</code> and reload before deleting the certificate. On any failure everything
+        is restored byte for byte, nginx is reloaded again, and the certificate is kept. A config edited by hand
+        refuses with <code className={C}>hand_edited</code> — edit it by hand or restore a managed version first.
+      </p>
+
+      <h3 id="backup-not-verified" className="text-base font-bold mt-8 mb-3 text-foreground">
+        &quot;The backup … did not verify&quot;
+        <span className={badge1410}>new in 1.4.10</span>
+      </h3>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Symptom.</strong> A config save, restore, challenge fix, reject-unknown
+        change or certificate deletion stops with{" "}
+        <code className={C}>The backup of &lt;file&gt; did not verify; nothing was changed.</code> or the
+        certificate variant <code className={C}>The backup of &lt;file&gt; did not verify.</code>
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Cause.</strong> Before changing any nginx file, Easy DevOps copies it to{" "}
+        <code className={C}>&lt;dataDir&gt;/nginx-backups/</code> and reads the copy back and hashes it. Before
+        deleting a certificate it copies its folder to{" "}
+        <code className={C}>&lt;dataDir&gt;/cert-backups/&lt;domain&gt;/&lt;stamp&gt;/</code> and hashes every
+        file. If a copy does not match, it stops before touching the original. That is usually a full disk, a
+        permission problem on the data directory, or a virus scanner holding the file.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-8">
+        <strong className="text-foreground">Fix.</strong> Nothing was changed, so the site and certificate are
+        intact. Check free space on the data directory volume, make sure Easy DevOps can write{" "}
+        <code className={C}>&lt;dataDir&gt;/nginx-backups/</code> and{" "}
+        <code className={C}>&lt;dataDir&gt;/cert-backups/</code> (on Windows Server run{" "}
+        <code className={C}>ezz service repair</code> from an Administrator PowerShell if your account lost
+        access), then try the action again.
+      </p>
+
+      <h3 id="config-upgrade-failed" className="text-base font-bold mt-8 mb-3 text-foreground">
+        &quot;[nginx] config upgrade: failed&quot;
+        <span className={badge1410}>new in 1.4.10</span>
+      </h3>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Symptom.</strong> The daemon log has{" "}
+        <code className={C}>[nginx] config upgrade: failed - &lt;reason&gt;</code> instead of{" "}
+        <code className={C}>done - regenerated N, hand-edited left alone M</code>.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Cause.</strong> The first time the daemon starts after upgrading to
+        1.4.10 it updates managed domain configs once to add the ACME challenge location on port 443. It backs
+        every file up first, writes all of them, runs one <code className={C}>nginx -t</code> and reloads. If the
+        test fails it restores every file byte for byte and reloads nothing. A failure means nginx rejected the
+        regenerated config or the files could not be written; the previous files are back and the upgrade will try
+        again at the next daemon start.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-8">
+        <strong className="text-foreground">Fix.</strong> Read the reason on the line — it is nginx&apos;s own
+        error. Fix the nginx problem it names (often an unrelated broken config or a missing certificate file),
+        check permissions on the nginx folder (on Windows Server run <code className={C}>ezz service repair</code>{" "}
+        from an Administrator PowerShell), then restart the service with{" "}
+        <code className={C}>ezz service restart</code>. Hand-edited configs are never touched: if they are
+        counted under <em>hand-edited left alone</em>, add the challenge location with the one-click fix.
+      </p>
+
+      <h3 id="pm2-boot-restore" className="text-base font-bold mt-8 mb-3 text-foreground">
+        &quot;[pm2] boot restore: …&quot; in the daemon log
+        <span className={badge1410}>new in 1.4.10</span>
+      </h3>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Symptom.</strong> The daemon log shows one line at start:{" "}
+        <code className={C}>[pm2] boot restore: resurrected - pm2 resurrect succeeded</code> or{" "}
+        <code className={C}>[pm2] boot restore: skipped - &lt;reason&gt;</code>. The reasons are{" "}
+        <code className={C}>already running</code>, <code className={C}>pm2 not installed</code>,{" "}
+        <code className={C}>no dump</code>, <code className={C}>pm2-startup handles boot</code>,{" "}
+        <code className={C}>service_account</code>, <code className={C}>test mode</code>,{" "}
+        <code className={C}>resurrect failed: &lt;detail&gt;</code> or a timeout.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Cause.</strong> On Linux and Windows Personal the daemon tries once on
+        its first start after a server reboot to restore the saved PM2 app list when PM2 is installed, its
+        daemon is not running and <code className={C}>dump.pm2</code> exists and is not empty. Later restarts
+        never restore, so apps you stopped stay stopped. It can be turned off in Settings → General or with{" "}
+        <code className={C}>ezz processes boot-restore off</code>. It never starts a PM2 daemon to read status
+        and never throws. On Windows Server it always skips with <code className={C}>service_account</code>; the
+        operator helper is planned for 1.4.11.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-8">
+        <strong className="text-foreground">Fix.</strong> <em>resurrected</em> is good. <em>skipped - no dump</em>:
+        run <code className={C}>pm2 save</code> as the account that owns PM2. <em>pm2 not installed</em>: run{" "}
+        <code className={C}>npm i -g pm2</code>. <em>pm2-startup handles boot</em>: PM2&apos;s own systemd unit is
+        enabled, so Easy DevOps leaves it alone. <em>resurrect failed</em>: read the detail and run{" "}
+        <code className={C}>pm2 resurrect</code> as that account to see the full output; check{" "}
+        <code className={C}>dump.pm2</code> in that account&apos;s <code className={C}>PM2_HOME</code>. If boot
+        restore is turned off, turn it on in Settings → General or with{" "}
+        <code className={C}>ezz processes boot-restore on</code>.
       </p>
 
       <h3 id="cmd-vs-powershell" className="text-base font-bold mt-8 mb-3 text-foreground">

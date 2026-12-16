@@ -17,6 +17,7 @@ const ROUTES: Array<{
   { path: "/docs/ssl", priority: 0.8, changeFrequency: "monthly" },
   { path: "/docs/deployments", priority: 0.8, changeFrequency: "monthly" },
   { path: "/docs/service", priority: 0.7, changeFrequency: "monthly" },
+  { path: "/docs/windows-server", priority: 0.7, changeFrequency: "monthly" },
   { path: "/docs/pm2-windows-server", priority: 0.7, changeFrequency: "monthly" },
   { path: "/docs/hub", priority: 0.8, changeFrequency: "monthly" },
   { path: "/docs/teams", priority: 0.7, changeFrequency: "monthly" },

@@ -150,85 +150,176 @@ ezz service restart`}</CodeBlock>
       </table>
 
       <p className="text-sm text-muted leading-relaxed mb-10">
-        The native service is not a PM2 app and does not start your apps at boot. On Windows Server
-        it runs as <code className={C}>NT SERVICE\EasyDevOps</code>, a different account from the one
-        that owns PM2, so it reports that PM2 rather than using it — see{" "}
+        The native service is not a PM2 app. On Linux and Windows Personal the daemon runs{" "}
+        <code className={C}>pm2 resurrect</code> once on its first start after a server reboot when
+        PM2 is installed, not running, and a saved list exists — so your PM2 apps come back after a
+        reboot. Later restarts never restore, so apps you stopped stay stopped. It can be turned off
+        in Settings → General or with <code className={C}>ezz processes boot-restore off</code>. On
+        Windows Server it runs as <code className={C}>NT SERVICE\EasyDevOps</code>, a different
+        account from the one that owns PM2, so it reports that PM2 rather than using it and the
+        boot-restore switch is disabled — see{" "}
         <a href="/docs/pm2-windows-server" className="text-primary hover:underline">
           PM2 on Windows Server
         </a>{" "}
-        for what the Hub then shows, what still manages the apps, and the reboot behaviour.
+        for what the Hub then shows, what still manages the apps, and the reboot behaviour on every
+        platform.
       </p>
 
       <h2 id="administrator-rights" className="text-xl font-bold mt-10 mb-4 text-foreground">
-        Administrator rights in Server mode
+        Which actions need an elevated Administrator
       </h2>
       <p className="text-sm text-muted leading-relaxed mb-4">
-        Since 1.4.3 the commands that replace the service&apos;s files check for an administrator
-        before they touch anything; the rest run from a normal PowerShell as your own account. Which
-        is which:
+        The answer is different on each platform. The rule is simple: changing the service itself or
+        the files it runs needs the platform&apos;s administrator rights; everyday work does not.
       </p>
       <table className="w-full text-sm border-collapse mb-6">
         <thead>
           <tr>
-            <th className="text-left py-2.5 px-4 text-[11px] font-bold uppercase tracking-wider text-muted border-b border-border">Command</th>
-            <th className="text-left py-2.5 px-4 text-[11px] font-bold uppercase tracking-wider text-muted border-b border-border">Needs an administrator</th>
-            <th className="text-left py-2.5 px-4 text-[11px] font-bold uppercase tracking-wider text-muted border-b border-border">Why</th>
+            <th className="text-left py-2.5 px-4 text-[11px] font-bold uppercase tracking-wider text-muted border-b border-border">Action</th>
+            <th className="text-left py-2.5 px-4 text-[11px] font-bold uppercase tracking-wider text-muted border-b border-border">Linux</th>
+            <th className="text-left py-2.5 px-4 text-[11px] font-bold uppercase tracking-wider text-muted border-b border-border">Windows Server</th>
+            <th className="text-left py-2.5 px-4 text-[11px] font-bold uppercase tracking-wider text-muted border-b border-border">Windows Personal</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <td className="py-3 px-4 font-mono text-xs font-semibold text-primary whitespace-nowrap">service install<br />service repair</td>
-            <td className="py-3 px-4 text-muted text-xs">yes</td>
-            <td className="py-3 px-4 text-muted text-xs leading-relaxed">Registers the service and writes the wrapper and runtime under <code className={C}>C:\ProgramData\easy-devops</code>.</td>
+            <td className="py-3 px-4 text-foreground font-medium align-top">Install, repair or recover the service</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">Root (<code className={C}>sudo</code>) — sudo asks in your terminal.</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">Administrator PowerShell — one UAC consent, no password.</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">No elevation. A Startup-folder launcher runs as you.</td>
           </tr>
           <tr className="bg-primary/[0.015]">
-            <td className="py-3 px-4 font-mono text-xs font-semibold text-primary whitespace-nowrap">service uninstall<br />uninstall --purge</td>
-            <td className="py-3 px-4 text-muted text-xs">yes</td>
-            <td className="py-3 px-4 text-muted text-xs leading-relaxed">Removes the service entry, moves the data back and on purge deletes the folder.</td>
+            <td className="py-3 px-4 text-foreground font-medium align-top">Uninstall the service, <code className={C}>uninstall --purge</code></td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">Root (<code className={C}>sudo</code>).</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">Administrator PowerShell.</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">No elevation.</td>
           </tr>
           <tr>
-            <td className="py-3 px-4 font-mono text-xs font-semibold text-primary whitespace-nowrap">update<br />runtime update</td>
-            <td className="py-3 px-4 text-muted text-xs">yes</td>
-            <td className="py-3 px-4 text-muted text-xs leading-relaxed">Replaces the wrapper and the pinned <code className={C}>node.exe</code>, including the native modules built for it.</td>
+            <td className="py-3 px-4 text-foreground font-medium align-top"><code className={C}>ezz update</code>, Settings → Update, <code className={C}>ezz runtime update</code></td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">Root (<code className={C}>sudo</code>).</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">Administrator PowerShell. The dashboard does not start an update from a non-elevated session; it shows the command.</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">No elevation; the dashboard update runs as you.</td>
           </tr>
           <tr className="bg-primary/[0.015]">
-            <td className="py-3 px-4 font-mono text-xs font-semibold text-primary whitespace-nowrap">service start<br />service stop<br />service restart</td>
-            <td className="py-3 px-4 text-muted text-xs">no</td>
-            <td className="py-3 px-4 text-muted text-xs leading-relaxed">The installing account is granted start, stop and query on the EasyDevOps service — and nothing else.</td>
+            <td className="py-3 px-4 text-foreground font-medium align-top"><code className={C}>service start|stop|restart</code></td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">Uses the one-time five-command sudoers rule from Settings → Linux Permissions; without it, sudo.</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">No — the installing account is granted start, stop and query on the service.</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">No elevation.</td>
           </tr>
           <tr>
-            <td className="py-3 px-4 font-mono text-xs font-semibold text-primary whitespace-nowrap">service status<br />the rest of the CLI</td>
-            <td className="py-3 px-4 text-muted text-xs">no</td>
-            <td className="py-3 px-4 text-muted text-xs leading-relaxed">The installing account gets Modify on <code className={C}>C:\ProgramData\easy-devops</code>, so the database is writable from a normal PowerShell.</td>
+            <td className="py-3 px-4 text-foreground font-medium align-top"><code className={C}>service status</code>, <code className={C}>service logs</code>, everyday CLI and dashboard</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">No elevation.</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">No — your account has Modify on the data directory from install or repair.</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">No elevation.</td>
+          </tr>
+          <tr className="bg-primary/[0.015]">
+            <td className="py-3 px-4 text-foreground font-medium align-top">Writing nginx configs and certificates</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">The account that owns the folders, or <code className={C}>sudo</code>; the one-time setup in Settings → Linux Permissions hands the folders over.</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">No, once 1.4.10 folder access is applied: install, repair and update grant your account access to the nginx and SSL folders and make new keys readable by your account.</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">No elevation; the folders belong to you.</td>
           </tr>
         </tbody>
       </table>
 
+      <h3 id="relaunch-prompt" className="text-base font-bold mt-8 mb-3 text-foreground">
+        The &quot;Relaunch as administrator?&quot; prompt
+      </h3>
       <p className="text-sm text-muted leading-relaxed mb-4">
-        Run an elevated command from a normal PowerShell and it asks first:{" "}
+        On Windows Server, run an elevated command from a normal PowerShell and it asks first:{" "}
         <code className={C}>This needs administrator rights. Relaunch as administrator? (Y/n)</code>.
-        Yes opens a new elevated PowerShell window through a single UAC prompt — no password — which
-        runs the same command, shows its own output and stays open at the end; the original window
-        says it handed off and changes nothing. No prints the exact command and changes nothing. In a
-        script or CI there is no terminal to ask, so nothing is relaunched: the command is printed and
-        the exit code is 3.
+        <strong className="text-foreground"> Y</strong> (the default) opens a new elevated PowerShell
+        window through a single UAC prompt — no password — which runs the same command with the same
+        arguments, shows its own output and stays open at the end. The original window says it handed
+        off and changes nothing. <strong className="text-foreground">N</strong> prints the exact
+        command and changes nothing.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        The same prompt also appears when an nginx, SSL or domain command — or{" "}
+        <code className={C}>ezz --dash</code> — finds that your Windows account cannot write the
+        nginx or SSL folder. In that case Easy DevOps offers the relaunch; if the folder is still
+        denied in the elevated copy, it prints the exact fix instead of pretending.
       </p>
       <CodeBlock lang="powershell" filename="PowerShell">{`ezz service install
 This needs administrator rights. Relaunch as administrator? (Y/n)
 
 # Y   -> one UAC prompt, then the same command in an elevated window
 # N   -> the command is printed, nothing changes
-# no terminal (script, CI) -> the command is printed, exit code 3`}</CodeBlock>
+# no terminal (script, CI) -> the command is printed, exit code 3
+
+# Folder access denied (nginx, SSL, domains, --dash):
+# Y   -> one UAC prompt, the same command runs elevated
+# N   -> the fix is printed, exit code 1`}</CodeBlock>
+
+      <h3 id="script-fix" className="text-base font-bold mt-8 mb-3 text-foreground">
+        What to do in a script or CI
+      </h3>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        There is no terminal to answer in, so nothing is relaunched and nothing hangs waiting for a
+        UAC prompt. Easy DevOps prints the exact command to run:
+      </p>
+      <ul className="list-disc pl-5 space-y-2 text-sm text-muted leading-relaxed mb-4">
+        <li>
+          <strong className="text-foreground">Service, update and runtime commands:</strong> the
+          command is printed and the exit code is <code className={C}>3</code>. Run that command from
+          an Administrator PowerShell (Windows) or with <code className={C}>sudo</code> (Linux).
+        </li>
+        <li>
+          <strong className="text-foreground">nginx, SSL and domain writes (Windows Server):</strong>{" "}
+          the fix is printed and the exit code is <code className={C}>1</code>. Run the same command
+          from an Administrator PowerShell, or once{" "}
+          <code className={C}>ezz service repair</code> from an Administrator PowerShell, which gives
+          your account access. <code className={C}>--yes</code> does not turn this check off and does
+          not relaunch.
+        </li>
+        <li>
+          <strong className="text-foreground">Linux:</strong> the printed fix is the{" "}
+          <code className={C}>sudo</code> command, or the{" "}
+          <code className={C}>Settings → Linux Permissions</code> hint. Easy DevOps never prompts for
+          a password.
+        </li>
+      </ul>
+      <CodeBlock lang="powershell" filename="Administrator PowerShell - the printed fix">{`ezz --dash
+# Run the same command from an Administrator PowerShell (ezz --dash), or once:
+# ezz service repair from an Administrator PowerShell, which gives your account access.`}</CodeBlock>
+
+      <h3 id="dashboard-elevation" className="text-base font-bold mt-8 mb-3 text-foreground">
+        What the dashboard shows when it needs elevation
+      </h3>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        The dashboard never elevates and never asks for a password: it cannot raise UAC or a sudo
+        prompt. When an nginx or SSL action fails because the folder is denied, the API answers{" "}
+        <code className={C}>403 elevation_required</code> and the page shows the reason and the
+        exact command and shell — Windows: <code className={C}>ezz --dash</code> in an{" "}
+        <strong className="text-foreground">Administrator PowerShell</strong>; Linux:{" "}
+        <code className={C}>sudo ezz --dash</code> in <strong className="text-foreground">a
+        terminal with sudo</strong>. Service start, stop and restart answer the same way when they
+        need an Administrator terminal (for example{" "}
+        <code className={C}>ezz service stop</code> in an{" "}
+        <code className={C}>Administrator PowerShell</code>). It never fails silently.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        The response carries <code className={C}>command</code>, <code className={C}>shell</code>{" "}
+        and <code className={C}>fix</code>; the fix on Windows says:{" "}
+        <code className={C}>
+          Run the same command from an Administrator PowerShell (ezz --dash), or once: ezz service
+          repair from an Administrator PowerShell, which gives your account access.
+        </code>{" "}
+        On Linux it names sudo or <code className={C}>Settings → Linux Permissions</code>.
+      </p>
 
       <p className="text-sm text-muted leading-relaxed mb-4">
-        Both rights go to the account that ran install or repair, matched by SID rather than by name:
-        start, stop and query on the service, and Modify on the data directory. Nothing else is
-        granted — that account still cannot change the service&apos;s configuration or delete it, and
-        the rights are never given to <code className={C}>Users</code> or{" "}
-        <code className={C}>Everyone</code>. <code className={C}>ezz service status</code> shows the
-        start and stop right on its <code className={C}>Without admin</code> line. An install made
-        before 1.4.3 gets both by running <code className={C}>ezz service repair</code> once as
-        administrator.
+        Both service rights go to the account that ran install or repair, matched by SID rather than
+        by name: start, stop and query on the service, and Modify on the data directory. Since 1.4.10
+        the same account also gets Modify on the live nginx and SSL folders, and read access to
+        certificate private keys. Nothing else is granted — that account still cannot change the
+        service&apos;s configuration or delete it, and the rights are never given to{" "}
+        <code className={C}>Users</code> or <code className={C}>Everyone</code>.{" "}
+        <code className={C}>ezz service status</code> shows the start and stop right on its{" "}
+        <code className={C}>Without admin</code> line and{" "}
+        <code className={C}>Operator folder access: ok</code> (or the failure and the repair command)
+        on Windows Server. An install made before 1.4.3 gets the service and data rights by running{" "}
+        <code className={C}>ezz service repair</code> once as administrator; an install made before
+        1.4.10 gets the folder access the same way.
       </p>
       <p className="text-sm text-muted leading-relaxed mb-4">
         The runtime directory (<code className={C}>C:\ProgramData\easy-devops\runtime</code>) and the

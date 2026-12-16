@@ -52,6 +52,7 @@ const groups: NavGroup[] = [
     icon: <Activity className="w-3.5 h-3.5" />,
     items: [
       { title: "Background Service", href: "/docs/service" },
+      { title: "How Easy DevOps runs on Windows Server", href: "/docs/windows-server" },
       { title: "PM2 on Windows Server", href: "/docs/pm2-windows-server" },
       { title: "Easy DevOps Hub", href: "/docs/hub" },
       { title: "Hub Teams", href: "/docs/teams" },

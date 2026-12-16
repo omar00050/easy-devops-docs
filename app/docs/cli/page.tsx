@@ -16,8 +16,8 @@ import {
 export const metadata: Metadata = {
   title: "CLI Interface",
   description:
-    "The Easy DevOps interactive CLI: the real main menu, its sub-menus, clean pages with a breadcrumb, and every non-interactive command and global flag.",
-  keywords: ["Easy DevOps CLI", "ezz command", "interactive DevOps menu", "terminal UI", "CLI flags", "CLI pairing"],
+    "The Easy DevOps interactive CLI: the real main menu, its sub-menus, clean pages with a breadcrumb, and every scripted command (domains, ssl, nginx, deploy, processes, notifications, service, hub, runtime, update, cleanup, uninstall, dashboard) and global flag.",
+  keywords: ["Easy DevOps CLI", "ezz command", "interactive DevOps menu", "terminal UI", "CLI flags", "CLI pairing", "ezz domains", "ezz ssl", "ezz nginx", "ezz deploy", "ezz processes", "ezz service", "--json", "--allow-stop", "--disable-distro-default"],
   alternates: { canonical: "/docs/cli" },
   openGraph: {
     type: "article",
@@ -65,7 +65,16 @@ const flags = [
   { flag: "--classic-ui", desc: "Serve the legacy EJS dashboard for one run." },
   { flag: "--purge", desc: "With uninstall: remove the service, the pinned runtime and the data directory, after exporting a backup." },
   { flag: "--days N", desc: "With cleanup: treat logs older than N days as reclaimable (default 14)." },
-  { flag: "--yes", desc: "Answer the confirmations yes. For scripts." },
+  { flag: "--yes", desc: "Answer the confirmations yes. For scripts. Never confirms stopping nginx or disabling a distribution default site." },
+  { flag: "--json", desc: "Print one JSON document and nothing else; exit 0 or 1. Scripts use this instead of reading text." },
+  { flag: "--allow-stop", desc: "With ssl issue|renew: allow a brief nginx stop for the standalone ACME challenge. Never implied by --yes." },
+  { flag: "--all", desc: "With ssl renew: renew every certificate expiring within 30 days." },
+  { flag: "--overwrite", desc: "With domains edit: replace a hand-edited nginx config (the manual version is kept as a backup first)." },
+  { flag: "--disable-distro-default", desc: "With nginx reject-unknown on: back up and disable the distribution default site. Never implied by --yes." },
+  { flag: "--in-use <choice>", desc: "With ssl delete on a certificate in use: renew | replace | remove-https | refuse." },
+  { flag: "--replacement <certificate>", desc: "With ssl delete --in-use=replace: the certificate that replaces the one being deleted." },
+  { flag: "--lines N", desc: "With deploy logs or processes logs: number of lines (default 200)." },
+  { flag: "--adopt-existing-data / --set-aside-existing-data", desc: "With service install when C:\\ProgramData\\easy-devops holds an earlier Server-mode install's data: keep it, or move it aside to easy-devops.old-<date>. Without either, install asks and changes nothing when it cannot ask. Never both." },
   { flag: "-h, --help", desc: "Show every command, flag and example." },
   { flag: "-v, --version", desc: "Print the installed version." },
 ];
@@ -157,6 +166,169 @@ export default function CliPage() {
             <div className="mt-1 text-xs leading-relaxed text-muted">{menu.items}</div>
           </div>
         ))}
+      </div>
+
+      <h2 id="automation" className="text-xl font-bold mt-10 mb-4 text-foreground">
+        Scripted commands (1.4.10)
+      </h2>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        Every command below is non-interactive and safe in a script. Add <code className={C}>--json</code>{" "}
+        to get one JSON document and nothing else; the exit code is 0 or 1. Run
+        <code className={C}> ezz --help</code> for the complete list.
+      </p>
+      <table className="w-full text-sm border-collapse mb-8">
+        <thead>
+          <tr>
+            <th className="text-left py-2.5 px-4 text-[11px] font-bold uppercase tracking-wider text-muted border-b border-border">Command</th>
+            <th className="text-left py-2.5 px-4 text-[11px] font-bold uppercase tracking-wider text-muted border-b border-border">What it does</th>
+            <th className="text-left py-2.5 px-4 text-[11px] font-bold uppercase tracking-wider text-muted border-b border-border">Example</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">domains list</td>
+            <td className="py-2.5 px-4 text-xs text-muted">List domains, their ports and SSL state.</td>
+            <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz domains list --json</td>
+          </tr>
+          <tr className="bg-primary/[0.015]">
+            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">domains add</td>
+            <td className="py-2.5 px-4 text-xs text-muted">Interactive: add a domain and write its nginx config.</td>
+            <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz domains add</td>
+          </tr>
+          <tr>
+            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">domains edit &lt;name&gt;</td>
+            <td className="py-2.5 px-4 text-xs text-muted">Interactive: change a domain. A hand-edited file needs <code className={C}>--overwrite</code>.</td>
+            <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz domains edit example.com --overwrite</td>
+          </tr>
+          <tr className="bg-primary/[0.015]">
+            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">domains enable | disable &lt;name&gt;</td>
+            <td className="py-2.5 px-4 text-xs text-muted">Turn a domain on or off without deleting it.</td>
+            <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz domains enable example.com<br />ezz domains disable example.com</td>
+          </tr>
+          <tr>
+            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">domains delete &lt;name&gt;</td>
+            <td className="py-2.5 px-4 text-xs text-muted">Delete a domain and its nginx config. <code className={C}>--yes</code> skips the question.</td>
+            <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz domains delete example.com --yes</td>
+          </tr>
+          <tr className="bg-primary/[0.015]">
+            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">ssl list</td>
+            <td className="py-2.5 px-4 text-xs text-muted">Certificates, expiry, served certificate, failing renewals.</td>
+            <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz ssl list</td>
+          </tr>
+          <tr>
+            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">ssl issue &lt;domain&gt;</td>
+            <td className="py-2.5 px-4 text-xs text-muted">Issue a certificate. Shows the challenge-location diff and asks; <code className={C}>--allow-stop</code> allows the brief nginx stop.</td>
+            <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz ssl issue example.com --yes --allow-stop</td>
+          </tr>
+          <tr className="bg-primary/[0.015]">
+            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">ssl renew &lt;domain&gt; | renew --all</td>
+            <td className="py-2.5 px-4 text-xs text-muted">Renew one certificate, or all expiring within 30 days.</td>
+            <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz ssl renew example.com<br />ezz ssl renew --all</td>
+          </tr>
+          <tr>
+            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">ssl delete &lt;domain&gt;</td>
+            <td className="py-2.5 px-4 text-xs text-muted">Delete a certificate; refuses or detaches when it is in use (see below).</td>
+            <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz ssl delete old.example.com --in-use=remove-https</td>
+          </tr>
+          <tr className="bg-primary/[0.015]">
+            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">nginx status | start | stop | reload | test</td>
+            <td className="py-2.5 px-4 text-xs text-muted">Control and test nginx. <code className={C}>stop</code> asks first unless <code className={C}>--yes</code>.</td>
+            <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz nginx status<br />ezz nginx start<br />ezz nginx stop --yes<br />ezz nginx reload<br />ezz nginx test</td>
+          </tr>
+          <tr>
+            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">nginx reject-unknown on | off</td>
+            <td className="py-2.5 px-4 text-xs text-muted">Turn the unknown-domain catch-all on or off. <code className={C}>on</code> with a distribution default site needs <code className={C}>--disable-distro-default</code>.</td>
+            <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz nginx reject-unknown on --disable-distro-default<br />ezz nginx reject-unknown off</td>
+          </tr>
+          <tr className="bg-primary/[0.015]">
+            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">nginx config backups &lt;file&gt;</td>
+            <td className="py-2.5 px-4 text-xs text-muted">List the stored backups for one nginx config file, newest first.</td>
+            <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz nginx config backups example.com.conf</td>
+          </tr>
+          <tr>
+            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">nginx config restore &lt;file&gt; &lt;id&gt;</td>
+            <td className="py-2.5 px-4 text-xs text-muted">Back up the current file, restore a stored backup, test and reload; roll back on failure.</td>
+            <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz nginx config restore example.com.conf 2026-12-15T...-a1b2c3</td>
+          </tr>
+          <tr className="bg-primary/[0.015]">
+            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">deploy list | create | run | rollback | logs | status</td>
+            <td className="py-2.5 px-4 text-xs text-muted">Manage deployments: <code className={C}>create</code> is interactive; <code className={C}>logs</code> takes <code className={C}>--lines N</code>; secrets are never printed.</td>
+            <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz deploy list<br />ezz deploy create<br />ezz deploy run my-app<br />ezz deploy rollback my-app<br />ezz deploy logs my-app --lines 100<br />ezz deploy status my-app</td>
+          </tr>
+          <tr>
+            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">processes list | start | stop | restart | logs | boot-restore</td>
+            <td className="py-2.5 px-4 text-xs text-muted">Control PM2 processes as the current user. <code className={C}>stop</code> and <code className={C}>restart</code> ask unless <code className={C}>--yes</code>; <code className={C}>logs</code> takes <code className={C}>--lines N</code>. <code className={C}>boot-restore on|off|status</code> turns restoring the saved PM2 apps on the daemon&apos;s first start after a reboot on or off, or shows the current setting.</td>
+            <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz processes list<br />ezz processes start my-app<br />ezz processes stop my-app --yes<br />ezz processes restart my-app<br />ezz processes logs my-app --lines 100<br />ezz processes boot-restore status<br />ezz processes boot-restore off<br />ezz processes boot-restore on</td>
+          </tr>
+          <tr className="bg-primary/[0.015]">
+            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">notifications list | test &lt;channel&gt;</td>
+            <td className="py-2.5 px-4 text-xs text-muted">List channels (no secrets) or send a test message to one by id or name.</td>
+            <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz notifications list<br />ezz notifications test alerts</td>
+          </tr>
+          <tr>
+            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">service install | uninstall | status | start | stop | restart | logs | repair | recover</td>
+            <td className="py-2.5 px-4 text-xs text-muted">Manage the native background service. Install, repair, recover, uninstall, update and runtime update need an Administrator PowerShell on Windows Server, or sudo on Linux.</td>
+            <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz service install<br />ezz service status<br />ezz service start<br />ezz service stop<br />ezz service restart<br />ezz service logs<br />ezz service repair<br />ezz service recover<br />ezz service uninstall</td>
+          </tr>
+          <tr className="bg-primary/[0.015]">
+            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">hub connect | status | unlink</td>
+            <td className="py-2.5 px-4 text-xs text-muted">Pair with a Hub, show the pairing without secrets, or unlink locally.</td>
+            <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz hub connect &lt;link&gt;<br />ezz hub status<br />ezz hub unlink --yes</td>
+          </tr>
+          <tr>
+            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">runtime status | update</td>
+            <td className="py-2.5 px-4 text-xs text-muted">Show the Node the service is pinned to, or move the service to another Node with rollback.</td>
+            <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz runtime status<br />ezz runtime update</td>
+          </tr>
+          <tr className="bg-primary/[0.015]">
+            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">update</td>
+            <td className="py-2.5 px-4 text-xs text-muted">Update Easy DevOps itself and restart the service, with rollback.</td>
+            <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz update</td>
+          </tr>
+          <tr>
+            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">cleanup</td>
+            <td className="py-2.5 px-4 text-xs text-muted">List reclaimable files and remove the ones you choose; <code className={C}>--days N</code> sets the log age (default 14).</td>
+            <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz cleanup --days 30</td>
+          </tr>
+          <tr className="bg-primary/[0.015]">
+            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">uninstall</td>
+            <td className="py-2.5 px-4 text-xs text-muted">Does nothing without <code className={C}>--purge</code>. With <code className={C}>--purge</code> exports a backup, then removes the service, runtime and data; nginx, sites and certificates stay.</td>
+            <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz uninstall --purge</td>
+          </tr>
+          <tr>
+            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">dashboard setup-code</td>
+            <td className="py-2.5 px-4 text-xs text-muted">Issue a new first-run setup code, printed to the local terminal only.</td>
+            <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz dashboard setup-code</td>
+          </tr>
+          <tr className="bg-primary/[0.015]">
+            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">system-info</td>
+            <td className="py-2.5 px-4 text-xs text-muted">Print detected OS, Node and nginx information and exit.</td>
+            <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz system-info</td>
+          </tr>
+          <tr>
+            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">daemon</td>
+            <td className="py-2.5 px-4 text-xs text-muted">Run the background worker in the foreground for debugging; no web port.</td>
+            <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz daemon</td>
+          </tr>
+          <tr className="bg-primary/[0.015]">
+            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">--dash | --dev | --classic-ui</td>
+            <td className="py-2.5 px-4 text-xs text-muted">Run the dashboard in this terminal; <code className={C}>--dev</code> uses <code className={C}>.dev-data</code>; <code className={C}>--classic-ui</code> serves the old page for one run.</td>
+            <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz --dash<br />ezz --dev --dash<br />ezz --dash --classic-ui</td>
+          </tr>
+        </tbody>
+      </table>
+      <div className="mb-8 rounded-xl border border-amber-500/20 bg-amber-500/[0.06] p-5 text-sm">
+        <div className="mb-1 font-mono text-[10px] uppercase tracking-[0.16em] text-amber-500">flags that need your explicit word</div>
+        <p className="text-muted leading-relaxed mb-2">
+          <code className={C}>--yes</code> answers ordinary yes/no confirmations. It never implies the
+          two answers that change service availability or the server&apos;s default site:
+        </p>
+        <ul className="list-disc pl-5 space-y-1 text-muted leading-relaxed">
+          <li><code className={C}>--yes</code> does not allow nginx to be stopped. Pass <code className={C}>--allow-stop</code> with <code className={C}>ssl issue</code> or <code className={C}>ssl renew</code> for that, and only for the brief standalone challenge stop.</li>
+          <li><code className={C}>--yes</code> does not disable the distribution default site. Pass <code className={C}>--disable-distro-default</code> with <code className={C}>nginx reject-unknown on</code>.</li>
+          <li><code className={C}>--yes</code> does not overwrite a hand-edited nginx config. Pass <code className={C}>--overwrite</code> with <code className={C}>domains edit</code>; your manual version is kept as a backup first.</li>
+          <li><code className={C}>--yes</code> does not choose how to delete a certificate in use. Pass <code className={C}>--in-use=renew|replace|remove-https|refuse</code>, and <code className={C}>--replacement &lt;certificate&gt;</code> with replace.</li>
+        </ul>
       </div>
 
       <h2 id="flags" className="text-xl font-bold mt-10 mb-4 text-foreground">

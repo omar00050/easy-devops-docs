@@ -129,8 +129,10 @@ export default function DeploymentsPage() {
         <li><strong className="text-foreground">PM2</strong> - install it with <code className={C}>npm install -g pm2</code>, accept the installer&apos;s offer, or press <strong className="text-foreground">Install PM2</strong> on this page; all three run the same command into your own npm prefix and default <code className={C}>PM2_HOME</code>. Creating an app when PM2 is missing still succeeds (creating does not start it) and the answer carries the offer. On a Windows Server in Server mode the service runs as <code className={C}>NT SERVICE\EasyDevOps</code> and cannot use your PM2, so Hub deploys are refused with the reason while deploying from the local dashboard, as the user who runs PM2, works. See <a href="/docs/pm2-windows-server" className="text-primary hover:underline">PM2 on Windows Server</a>.</li>
       </ul>
       <p className="text-xs text-muted leading-relaxed mb-10">
-        There is no CLI deploy command. A deployment is started from the dashboard, from a GitHub
-        Action through the deploy hook, from the Hub, or by CI calling the Hub.
+        A deployment is started from the dashboard, from a GitHub Action through the deploy hook,
+        from the Hub, or by CI calling the Hub. Since 1.4.10 the CLI also has{" "}
+        <code className={C}>ezz deploy list|create|run|rollback|logs|status</code>; see the{" "}
+        <a href="/docs/cli#automation" className="text-primary hover:underline">CLI Interface</a> page.
       </p>
 
       <h2 id="first-app" className="text-xl font-bold mt-10 mb-4 text-foreground">Your first app</h2>

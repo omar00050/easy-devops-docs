@@ -74,9 +74,34 @@ const groups: CmdGroup[] = [
       { name: "--classic-ui", description: "Serve the old EJS dashboard instead of the React one, for one run. Temporary fallback." },
       { name: "--purge", description: "With uninstall: remove the service, the pinned runtime and the data directory, after exporting a backup." },
       { name: "--days N", description: "With cleanup: treat logs older than N days as reclaimable (default 14)." },
-      { name: "--yes", description: "Answer confirmations yes. For scripts; uninstall --purge still prints what it will do." },
+      { name: "--yes", description: "Answer confirmations yes. For scripts; uninstall --purge still prints what it will do. Never confirms stopping nginx (--allow-stop) or disabling a distribution default site (--disable-distro-default)." },
+      { name: "--json", description: "Print one JSON document and nothing else; exit 0 or 1." },
+      { name: "--allow-stop", description: "With ssl issue|renew: allow a brief nginx stop for the standalone ACME challenge. Never implied by --yes." },
+      { name: "--all", description: "With ssl renew: renew every certificate expiring within 30 days." },
+      { name: "--overwrite", description: "With domains edit: replace a hand-edited nginx config (the manual version is kept as a backup first)." },
+      { name: "--disable-distro-default", description: "With nginx reject-unknown on: back up and disable the distribution default site. Never implied by --yes." },
+      { name: "--in-use <choice>", description: "With ssl delete on a certificate in use: renew | replace | remove-https | refuse." },
+      { name: "--replacement <certificate>", description: "With ssl delete --in-use=replace: the certificate that replaces the one being deleted." },
+      { name: "--lines N", description: "With deploy logs or processes logs: number of lines." },
       { name: "-h, --help", description: "Show the full command help." },
       { name: "-v, --version", description: "Print the installed version and exit." },
+    ],
+  },
+  {
+    title: "Scripted Commands (1.4.10)",
+    commands: [
+      { name: "domains list", description: "List domains (--json for scripts). Actions: list, add, edit <name>, enable <name>, disable <name>, delete <name>." },
+      { name: "ssl list", description: "List certificates, expiry, served certificate and failing renewals. Actions: list, issue <domain>, renew <domain>, renew --all, delete <domain>." },
+      { name: "nginx reject-unknown on|off", description: "Control nginx and the unknown-domain catch-all. Actions: status, start, stop, reload, test, reject-unknown, config backups <file>, config restore <file> <id>." },
+      { name: "deploy list", description: "Manage deployments. Actions: list, create, run <app>, rollback <app>, logs <app>, status <app>. Secrets are never printed." },
+      { name: "processes list", description: "Manage PM2 processes. Actions: list, start <name>, stop <name>, restart <name>, logs <name>, boot-restore on|off|status." },
+      { name: "notifications list", description: "Notification channels. Actions: list, test <channel>." },
+      { name: "service status", description: "Install and manage the native background service. Actions: install, uninstall, status, start, stop, restart, logs, repair (and recover)." },
+      { name: "runtime status", description: "The Node runtime the service is pinned to. Actions: status, update." },
+      { name: "update", description: "Update Easy DevOps itself, then restart the service." },
+      { name: "cleanup", description: "List reclaimable files (runtime backups, old logs, stale locks, nginx .bak files) and remove the ones you choose." },
+      { name: "uninstall", description: "Remove Easy DevOps. Needs --purge to do anything." },
+      { name: "dashboard setup-code", description: "Issue a new first-run setup code." },
     ],
   },
   {
@@ -141,6 +166,8 @@ const groups: CmdGroup[] = [
   },
 ];
 
+const C = "font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded";
+
 export default async function CommandsPage() {
   const version = await latestVersion();
   const versionLabel = version ? `  v${version}` : "";
@@ -185,10 +212,16 @@ export default async function CommandsPage() {
       <CmdTable groups={groups} />
 
       <div className="mt-8 rounded-xl border border-border bg-surface p-5 text-sm">
-        <p className="font-bold text-foreground mb-1">There is no CLI deploy command</p>
+        <p className="font-bold text-foreground mb-1">Scripted commands</p>
         <p className="text-muted leading-relaxed">
-          Deployments are managed from the dashboard&apos;s Deployments page, from a GitHub Action
-          through the deploy hook, or from the Hub. The interactive CLI has no deploy menu.
+          Since 1.4.10 the same operations are available without the menu:{" "}
+          <code className={C}>ezz domains</code>, <code className={C}>ezz ssl</code>,{" "}
+          <code className={C}>ezz nginx</code>, <code className={C}>ezz deploy</code>,{" "}
+          <code className={C}>ezz processes</code> and <code className={C}>ezz notifications</code>.
+          Deployments can also be managed from the dashboard&apos;s Deployments page, from a GitHub
+          Action through the deploy hook, or from the Hub. See the{" "}
+          <a href="/docs/cli#automation" className="text-primary hover:underline">CLI Interface</a>{" "}
+          page for one example of every command and flag.
         </p>
       </div>
 

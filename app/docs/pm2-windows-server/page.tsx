@@ -192,10 +192,11 @@ so the Hub can name that user. Manage the apps on the server meanwhile.`}</CodeB
         In Windows Server mode the agent therefore refuses to act, and refuses{" "}
         <strong className="text-foreground">before anything is spawned, listed or changed</strong>:
       </p>
-      <ul className="list-disc pl-5 space-y-2 text-sm text-muted leading-relaxed mb-10">
+      <ul className="list-disc pl-5 space-y-2 text-sm text-muted leading-relaxed mb-6">
         <li><strong className="text-foreground">Hub process actions</strong> (start, stop, restart) are refused with the reason above; no <code className={C}>pm2</code> runs.</li>
         <li><strong className="text-foreground">Hub deploys</strong> are refused the same way, before the deploy lock is taken, before a run record or release folder is written and before any step runs — a refused deploy leaves nothing half-built behind.</li>
         <li>The Processes area shows the reason and the next step instead of <code className={C}>PM2 is not installed</code> or an endless <code className={C}>Waiting for the process list…</code>.</li>
+        <li>The refusal texts say the operator helper is planned for 1.4.11, when a locked-down channel between your account and the service account will let the Hub control your PM2. See <a href="/docs/windows-server" className="text-primary hover:underline">How Easy DevOps runs on Windows Server</a>.</li>
       </ul>
 
       <h2 id="dashboard-cli" className="text-xl font-bold mt-10 mb-4 text-foreground">
@@ -219,7 +220,7 @@ so the Hub can name that user. Manage the apps on the server meanwhile.`}</CodeB
           </tr>
           <tr className="bg-primary/[0.015]">
             <td className="py-3 px-4 text-foreground font-medium whitespace-nowrap">CLI</td>
-            <td className="py-3 px-4 text-muted text-xs leading-relaxed">The same PM2 as the dashboard, because it is the same account. Deployments are started from the dashboard, the Hub or CI; the CLI has no deploy-app creation path.</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed">The same PM2 as the dashboard, because it is the same account. Since 1.4.10 the CLI can create, run, roll back, read logs and report status: <code className={C}>ezz deploy create|run|rollback|logs|status</code>.</td>
           </tr>
           <tr>
             <td className="py-3 px-4 text-foreground font-medium whitespace-nowrap">Your terminal</td>
@@ -235,33 +236,78 @@ so the Hub can name that user. Manage the apps on the server meanwhile.`}</CodeB
       </p>
 
       <h2 id="reboot" className="text-xl font-bold mt-10 mb-4 text-foreground">
-        After a reboot
+        After a reboot, every platform
       </h2>
       <p className="text-sm text-muted leading-relaxed mb-4">
-        This part is deliberately blunt, because nothing Easy DevOps does changes it:
+        What brings your PM2 apps back depends on the platform, because it depends on whether the
+        daemon and PM2 belong to the same account:
       </p>
-      <ul className="list-disc pl-5 space-y-2 text-sm text-muted leading-relaxed mb-4">
-        <li><strong className="text-foreground">PM2 has no startup mechanism on Windows.</strong> <code className={C}>pm2 startup</code> understands Linux init systems only; there is no Windows equivalent.</li>
-        <li><strong className="text-foreground">Easy DevOps installs no boot hook for PM2 apps.</strong> The Windows service starts the Easy DevOps daemon, not your PM2 apps, and no installer or repair step writes a PM2 startup task.</li>
-        <li><strong className="text-foreground">So apps started under a user&apos;s PM2 do not come back after a reboot</strong> until that user signs in and runs <code className={C}>pm2 resurrect</code>, using the dump written earlier by <code className={C}>pm2 save</code>.</li>
-      </ul>
-      <CodeBlock lang="powershell" filename="PowerShell - after signing in">{`# save the current app list while it is the one you want
+      <table className="w-full text-sm border-collapse mb-6">
+        <thead>
+          <tr>
+            <th className="text-left py-2.5 px-4 text-[11px] font-bold uppercase tracking-wider text-muted border-b border-border">Platform</th>
+            <th className="text-left py-2.5 px-4 text-[11px] font-bold uppercase tracking-wider text-muted border-b border-border">What happens at boot</th>
+            <th className="text-left py-2.5 px-4 text-[11px] font-bold uppercase tracking-wider text-muted border-b border-border">What you do</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td className="py-3 px-4 text-foreground font-medium align-top">Linux</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">On the first start of the Easy DevOps daemon after the server boots, if PM2 is installed, its daemon is not running, and a non-empty saved list exists (<code className={C}>dump.pm2</code>), Easy DevOps runs <code className={C}>pm2 resurrect</code> once. Later restarts never restore, so apps you stopped stay stopped. It can be turned off in Settings → General or with <code className={C}>ezz processes boot-restore off</code>. If PM2&apos;s own systemd unit is enabled (<code className={C}>pm2 startup</code>), the daemon skips it, so the two never both run.</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">Run <code className={C}>pm2 save</code> after changing your app list. Nothing else is needed.</td>
+          </tr>
+          <tr className="bg-primary/[0.015]">
+            <td className="py-3 px-4 text-foreground font-medium align-top">Windows Personal</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">Same as Linux: the daemon and PM2 run as you, so the daemon runs <code className={C}>pm2 resurrect</code> once on its first start after you sign in and the server boots, when PM2 is not running and a saved list exists. Later restarts never restore, so apps you stopped stay stopped. It can be turned off in Settings → General or with <code className={C}>ezz processes boot-restore off</code>.</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">Run <code className={C}>pm2 save</code> after changing your app list.</td>
+          </tr>
+          <tr>
+            <td className="py-3 px-4 text-foreground font-medium align-top">Windows Server</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">Unchanged in 1.4.10: the service runs as <code className={C}>NT SERVICE\EasyDevOps</code> and never touches your PM2. The helper in 1.4.11 will do this. There is no Windows <code className={C}>pm2 startup</code>, and the boot-restore switch is disabled in Settings → General there.</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">Sign in as the account that owns PM2 and run <code className={C}>pm2 resurrect</code>.</td>
+          </tr>
+        </tbody>
+      </table>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        On Linux running as root, <code className={C}>ezz service install</code> also offers{" "}
+        <code className={C}>pm2 startup</code> as the alternative to the daemon&apos;s resurrect.
+        The default is No. If you accept, Easy DevOps runs{" "}
+        <code className={C}>pm2 startup systemd -u root --hp /root</code> and{" "}
+        <code className={C}>pm2 save</code> once, and the daemon then leaves boot restore to PM2.
+        With no root, no terminal, or <code className={C}>--yes</code>, there is no offer and the
+        daemon&apos;s resurrect is the mechanism. Never both: the daemon checks PM2&apos;s unit live
+        with <code className={C}>systemctl is-enabled pm2-&lt;user&gt;</code> before acting.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        The daemon logs one line at every start so the decision is visible:{" "}
+        <code className={C}>[pm2] boot restore: resurrected - pm2 resurrect succeeded</code>, or{" "}
+        <code className={C}>[pm2] boot restore: skipped - already running</code> (and the same for{" "}
+        <code className={C}>pm2 not installed</code>, <code className={C}>no dump</code>,{" "}
+        <code className={C}>pm2-startup handles boot</code>, or, on Windows Server,{" "}
+        <code className={C}>service_account</code>).
+      </p>
+      <div className="mb-6 rounded-xl border border-amber-500/20 bg-amber-500/[0.06] p-5 text-sm">
+        <div className="mb-1 font-mono text-[10px] uppercase tracking-[0.16em] text-amber-500">note</div>
+        <p className="text-muted leading-relaxed">
+          This runs only on the daemon&apos;s first start after a server reboot. Later restarts — an
+          update or <code className={C}>ezz service restart</code> — never restore, so apps you
+          stopped stay stopped. It can be turned off in Settings → General or with{" "}
+          <code className={C}>ezz processes boot-restore off</code> (check the state with{" "}
+          <code className={C}>ezz processes boot-restore status</code>).
+        </p>
+      </div>
+      <CodeBlock lang="powershell" filename="PowerShell on Windows Server - after signing in">{`# save the current app list while it is the one you want
 pm2 save
 
 # after a reboot: sign in as the same user, then
 pm2 resurrect
 pm2 list`}</CodeBlock>
-      <p className="text-sm text-muted leading-relaxed mb-4">
-        There is no setting that makes this survive a reboot with nobody signed in while keeping the
-        one-PM2 model; a launcher that runs at logon or a scheduled task would still wait for a
-        sign-in. If apps must be up with no session, run them as a Windows service of their own, not
-        under a user&apos;s PM2.
-      </p>
       <p className="text-sm text-muted leading-relaxed mb-10">
-        Linux is different for one reason: the account. On a root install the systemd unit and PM2
-        both run as <code className={C}>root</code>, so PM2&apos;s own <code className={C}>pm2 startup</code>{" "}
-        plus <code className={C}>pm2 save</code> restores the apps at boot with no login. Easy DevOps
-        does not install that hook either — it is PM2&apos;s command, run once by you.
+        On Windows Server there is no setting that makes this survive a reboot with nobody signed in
+        while keeping the one-PM2 model; a launcher that runs at logon or a scheduled task would
+        still wait for a sign-in. If apps must be up with no session, run them as a Windows service
+        of their own, not under a user&apos;s PM2. On Linux and Windows Personal the daemon is the
+        launcher, and it runs in the right account.
       </p>
 
       <h2 id="operator" className="text-xl font-bold mt-10 mb-4 text-foreground">

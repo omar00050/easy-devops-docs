@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import DocsPagination from "@/components/DocsPagination";
 import DocPage from "@/components/DocPage";
+import CodeBlock from "@/components/CodeBlock";
 
 export const metadata: Metadata = {
   title: "Configuration",
   description:
-    "Easy DevOps settings reference: dashboard port, authentication and listen address, nginx and SSL directories, ACME email, certificate renewal, deployment folder, and the Linux permissions setup.",
-  keywords: ["Easy DevOps configuration", "DevOps config", "easy-devops settings", "dashboard auth", "listen address", "acmeEmail", "Linux permissions"],
+    "Easy DevOps settings reference: dashboard port, authentication and listen address, nginx and SSL directories, ACME email, certificate renewal, deployment folder, reject unknown domains, nginx config editor safety and the Linux permissions setup.",
+  keywords: ["Easy DevOps configuration", "DevOps config", "easy-devops settings", "dashboard auth", "listen address", "acmeEmail", "Linux permissions", "reject unknown domains", "nginx config backup", "config editor rollback", "hand-edited nginx config"],
   alternates: { canonical: "/docs/configuration" },
   openGraph: {
     type: "article",
@@ -144,6 +145,12 @@ export default function ConfigurationPage() {
             <td className="py-3 px-4 text-muted">&lt;data dir&gt;{'\\'}ez_deploys</td>
             <td className="py-3 px-4 text-muted">Folder new deployed apps are created in. <code className={C}>null</code> means the default. Changing it never moves an existing app.</td>
           </tr>
+          <tr className="bg-primary/[0.015] hover:bg-primary/[0.03] transition-colors">
+            <td className="py-3 px-4"><code className={C}>rejectUnknownDomains</code></td>
+            <td className="py-3 px-4 text-foreground font-mono text-xs">true (new install)</td>
+            <td className="py-3 px-4 text-foreground font-mono text-xs">true (new install)</td>
+            <td className="py-3 px-4 text-muted">Reject requests whose host name is not a configured domain. An existing server is migrated once to <code className={C}>false</code> with a recommendation notice; it is never turned on automatically there. See <a href="#reject-unknown" className="text-primary hover:underline">Reject unknown domains</a>.</td>
+          </tr>
         </tbody>
       </table>
 
@@ -185,6 +192,109 @@ export default function ConfigurationPage() {
         <li>A trusted proxy qualifies only when its TCP connection reaches the dashboard from loopback, forwarding declares HTTPS and a single forwarded host, and the request has a same-origin HTTPS <code className={C}>Origin</code>.</li>
         <li>The dashboard checks <code className={C}>Host</code>, <code className={C}>Origin</code>, forwarding headers and <code className={C}>X-EZ-Request</code> in both auth modes — see <a href="/docs/api#transport" className="text-primary hover:underline">the API transport rules</a>.</li>
       </ul>
+
+      <h2 id="reject-unknown" className="text-xl font-bold mt-10 mb-4 text-foreground">Reject unknown domains</h2>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        This option writes one generated catch-all config,{" "}
+        <code className={C}>00-easy-devops-catchall.conf</code>, and makes it the default server on
+        ports 80 and 443. A request whose <code className={C}>Host</code> matches none of your
+        domains is answered by that catch-all instead of by whichever site happened to be first:
+      </p>
+      <ul className="list-disc pl-5 space-y-2 text-sm text-muted leading-relaxed mb-4">
+        <li><strong className="text-foreground">Port 80</strong> closes the connection (<code className={C}>return 444</code>).</li>
+        <li><strong className="text-foreground">Port 443</strong> refuses the TLS handshake (<code className={C}>ssl_reject_handshake on</code>) on nginx 1.19.4 or newer. On older nginx it presents a one-time self-signed certificate kept under <code className={C}>&lt;sslDir&gt;/_easy-devops-catchall/</code>, then also closes the connection. No dependency on OpenSSL is needed.</li>
+        <li><strong className="text-foreground">Let&apos;s Encrypt is unaffected.</strong> A challenge request carries your domain&apos;s Host name, so nginx matches that domain&apos;s own server block before any default server is considered.</li>
+      </ul>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        <strong className="text-foreground">On by default for new installs only.</strong> A fresh
+        install turns it on and writes the catch-all the first time a domain config is written. An
+        existing server is migrated once to off with a recommendation notice: it shows you the
+        unknown host names seen in the last 7 days (when the logs record them; otherwise it says so)
+        and leaves the choice to you. It is never turned on automatically on an existing server.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        <strong className="text-foreground">The distribution default site.</strong> If{" "}
+        <code className={C}>sites-enabled/default</code> (or <code className={C}>000-default</code>)
+        is the only other default server, Easy DevOps asks first. Only after you confirm does it
+        back the file up and disable it — a symlink is removed and its target in{" "}
+        <code className={C}>sites-available</code> stays; a regular file is moved into the backup
+        folder. It is never deleted. In the CLI pass{" "}
+        <code className={C}>--disable-distro-default</code>; <code className={C}>--yes</code> does
+        not imply it.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        <strong className="text-foreground">Never two default servers.</strong> If any other file
+        already has a <code className={C}>default_server</code> on port 80 or 443, Easy DevOps
+        refuses with <code className={C}>default_server_conflict</code>, names the file and changes
+        nothing. On Linux or Windows, if the process cannot write the nginx files, it refuses with{" "}
+        <code className={C}>needs_root</code> or <code className={C}>needs_permission</code> and the
+        command to run.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        Every change is transactional: the catch-all and any disabled default site are backed up,
+        written, tested with <code className={C}>nginx -t</code>, and reloaded; on any failure all
+        files are restored and tested again. When it is on, rejected hosts are logged with their host
+        name to <code className={C}>easy-devops-unknown.log</code>, and the Nginx page shows the
+        names seen in the last 7 days. Turn it on or off in{" "}
+        <strong className="text-foreground">Nginx</strong> in the dashboard, with{" "}
+        <code className={C}>ezz nginx reject-unknown on|off</code>, or through{" "}
+        <code className={C}>POST /api/nginx/reject-unknown</code>.
+      </p>
+      <CodeBlock lang="bash" filename="terminal">{`# show what is on, what conflicts, and recent unknown host names
+ezz nginx reject-unknown on
+
+# back up and disable the distribution default site, then turn it on
+ezz nginx reject-unknown on --disable-distro-default`}</CodeBlock>
+
+      <h2 id="config-editor" className="text-xl font-bold mt-10 mb-4 text-foreground">Nginx config editor safety</h2>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        The raw config editor lives under <strong className="text-foreground">Nginx → Advanced</strong>{" "}
+        with a warning: it edits the real nginx files. Every save through it is guarded:
+      </p>
+      <ul className="list-disc pl-5 space-y-2 text-sm text-muted leading-relaxed mb-4">
+        <li><strong className="text-foreground">Every save is backed up first.</strong> The backup store is{" "}
+          <code className={C}>&lt;dataDir&gt;/nginx-backups/</code>; it keeps the last 20 versions
+          of each file and verifies each copy before the file is changed. If the backup cannot be
+          written, nothing is changed.</li>
+        <li><strong className="text-foreground">See the diff before saving.</strong> The editor previews
+          a unified diff against the current file and writes nothing until you confirm.</li>
+        <li><strong className="text-foreground">Test, roll back, then reload.</strong> After writing, Easy
+          DevOps runs <code className={C}>nginx -t</code>. If nginx rejects it, the previous bytes are
+          put back exactly and nginx is not reloaded. nginx is reloaded only after a successful test;
+          if the reload fails, the previous bytes are restored, tested and reloaded again.</li>
+        <li><strong className="text-foreground">One-click restore.</strong> The editor lists the stored
+          backups for a file and can restore one. The current version is backed up first, then the
+          restored bytes are tested and reloaded, with the same rollback on failure.</li>
+      </ul>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        <strong className="text-foreground">Hand-edited files are marked.</strong> Every generated
+        domain config starts with a managed header carrying a hash of its body. A file whose body no
+        longer matches, or that has no header and does not match an Easy DevOps-generated file, is
+        marked <em>hand-edited</em>. The domain form and{" "}
+        <code className={C}>ezz domains edit</code> refuse to overwrite it unless you confirm
+        (dashboard: answer the prompt; API: <code className={C}>overwrite: true</code>; CLI:{" "}
+        <code className={C}>--overwrite</code>). When you do overwrite it, your manual version is
+        kept as a backup first. A refused save touches nothing.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        <strong className="text-foreground">One-time config update after upgrading to 1.4.10.</strong>{" "}
+        The daemon updates managed domain configs once after the upgrade of the package version. It
+        adds the ACME challenge location on port 443 to every managed file, backs each one up
+        first, runs <code className={C}>nginx -t</code> once and reloads; on failure every file is
+        restored byte for byte and nginx is not reloaded. Hand-edited files are never touched — they
+        are skipped and counted. The result is one log line:{" "}
+        <code className={C}>[nginx] config upgrade: done - regenerated N, hand-edited left alone M</code>{" "}
+        (or <code className={C}>skipped</code> / <code className={C}>failed</code> with the reason;
+        a failure is retried at the next daemon start).
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-10">
+        The API exposes the same guards: <code className={C}>POST /api/nginx/config/:filename</code>{" "}
+        saves, <code className={C}>.../preview</code> returns the diff,{" "}
+        <code className={C}>GET .../backups</code> lists backups and{" "}
+        <code className={C}>POST .../restore</code> restores one. From the CLI:{" "}
+        <code className={C}>ezz nginx config backups &lt;file&gt;</code> and{" "}
+        <code className={C}>ezz nginx config restore &lt;file&gt; &lt;id&gt;</code>.
+      </p>
 
       <h2 id="database-keys" className="text-xl font-bold mt-10 mb-4 text-foreground">Database Keys</h2>
       <table className="w-full text-sm border-collapse mb-10">

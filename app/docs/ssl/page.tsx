@@ -6,8 +6,8 @@ import DocPage from "@/components/DocPage";
 export const metadata: Metadata = {
   title: "SSL Manager",
   description:
-    "Issue and manage Let's Encrypt SSL certificates with Easy DevOps. HTTP-01, DNS-01 and wildcard certificates via acme-client, a preflight that stops before rate limits are spent, live issuance stages, and no certbot required.",
-  keywords: ["SSL management", "Let's Encrypt CLI", "acme-client", "HTTP-01", "DNS-01", "wildcard SSL", "preflight", "issuance stages", "free SSL certificates", "SSL certificate automation", "easy SSL"],
+    "Issue and manage Let's Encrypt SSL certificates with Easy DevOps. HTTP-01, DNS-01 and wildcard certificates via acme-client, port 80 and 443 challenges, Cloudflare Always Use HTTPS, renewal alerts, one-click challenge fixes, and safe certificate deletion.",
+  keywords: ["SSL management", "Let's Encrypt CLI", "acme-client", "HTTP-01", "DNS-01", "wildcard SSL", "preflight", "issuance stages", "free SSL certificates", "SSL certificate automation", "easy SSL", "Cloudflare Always Use HTTPS", "challenge on port 443", "renewal alerts", "served certificate", "delete certificate in use", "cert-backups"],
   alternates: { canonical: "/docs/ssl" },
   openGraph: {
     type: "article",
@@ -83,8 +83,8 @@ export default function SSLPage() {
         <tbody>
           <tr className="hover:bg-primary/[0.03] transition-colors"><td className="py-3 px-4 text-foreground font-medium">DNS</td><td className="py-3 px-4 text-muted text-xs leading-relaxed">Every name — including <code className={C}>www</code> when chosen — resolves to an A or AAAA address. A name with no record, or a lookup failure, stops here with the record to add.</td></tr>
           <tr className="bg-primary/[0.015] hover:bg-primary/[0.03] transition-colors"><td className="py-3 px-4 text-foreground font-medium">IPv6</td><td className="py-3 px-4 text-muted text-xs leading-relaxed">An AAAA record that points somewhere else is caught before validation: Let&apos;s Encrypt would try it and fail. Reported as <code className={C}>skipped</code> for DNS-01 and standalone.</td></tr>
-          <tr className="hover:bg-primary/[0.03] transition-colors"><td className="py-3 px-4 text-foreground font-medium">HTTP path</td><td className="py-3 px-4 text-muted text-xs leading-relaxed">A throwaway token is served and fetched back through nginx, on this machine, at the address nginx actually listens on. A redirect, a proxy interception or a missing challenge location is named. Reported as <code className={C}>skipped</code> for DNS-01 and standalone (which binds port 80 itself).</td></tr>
-          <tr className="bg-primary/[0.015] hover:bg-primary/[0.03] transition-colors"><td className="py-3 px-4 text-foreground font-medium">Cloudflare</td><td className="py-3 px-4 text-muted text-xs leading-relaxed">A proxied name is recognised, so the later HTTPS check is reported as <code className={C}>served by Cloudflare&apos;s edge</code> rather than compared against the origin.</td></tr>
+          <tr className="hover:bg-primary/[0.03] transition-colors"><td className="py-3 px-4 text-foreground font-medium">HTTP path</td><td className="py-3 px-4 text-muted text-xs leading-relaxed">A throwaway token is served and fetched back through nginx, on this machine, at the address nginx actually listens on. It follows one redirect to HTTPS and also checks this server&apos;s own port 443, so Cloudflare &quot;Always Use HTTPS&quot; works. A redirect, a proxy interception or a missing challenge location is named. Reported as <code className={C}>skipped</code> for DNS-01 and standalone (which binds port 80 itself).</td></tr>
+          <tr className="bg-primary/[0.015] hover:bg-primary/[0.03] transition-colors"><td className="py-3 px-4 text-foreground font-medium">Cloudflare</td><td className="py-3 px-4 text-muted text-xs leading-relaxed">A proxied name is recognised, so the later HTTPS check compares what this server&apos;s nginx serves locally rather than asking the public edge. &quot;Always Use HTTPS&quot; is supported since 1.4.10 because the challenge is also served on port 443.</td></tr>
         </tbody>
       </table>
       <p className="text-muted text-sm leading-relaxed mb-4">
@@ -100,9 +100,69 @@ export default function SSLPage() {
         ACME email.
       </p>
       <p className="text-muted text-sm leading-relaxed mb-10">
-        After the files are written, HTTPS is verified by comparing the certificate the server actually serves with
-        the file on disk (X509 fingerprint). Behind Cloudflare that check is <code className={C}>skipped</code>,
-        because the edge terminates TLS.
+        After the files are written, HTTPS is verified by connecting to this server&apos;s own nginx on{" "}
+        <code className={C}>127.0.0.1:443</code> with the domain&apos;s name and comparing the certificate it
+        serves with the file on disk (X509 fingerprint). That works behind Cloudflare too, because it asks this
+        server, not the edge. A renewal succeeds only when the issuer succeeded, nginx reloaded, and this check
+        passed; otherwise the files stay on disk, the result says{" "}
+        <code className={C}>served certificate</code> with the reason, and the next run retries.
+      </p>
+
+      <h2 id="challenge-443" className="text-xl font-bold mt-10 mb-4 text-foreground">The challenge on port 80 and 443</h2>
+      <p className="text-muted text-sm leading-relaxed mb-4">
+        Let&apos;s Encrypt fetches the HTTP-01 challenge at{" "}
+        <code className={C}>http://&lt;domain&gt;/.well-known/acme-challenge/&lt;token&gt;</code>. Every
+        Easy DevOps port-80 server block routes that path to the local challenge listener on{" "}
+        <code className={C}>acmeChallengePort</code> (8089 by default). Since 1.4.10{" "}
+        <strong className="text-foreground">every port-443 server block does too</strong>, with{" "}
+        <code className={C}>location ^~ /.well-known/acme-challenge/</code> so it wins over regex locations.
+      </p>
+      <ul className="list-disc pl-5 space-y-2 text-sm text-muted leading-relaxed mb-6">
+        <li>
+          <strong className="text-foreground">Cloudflare &quot;Always Use HTTPS&quot; is now supported.</strong>{" "}
+          When the public port-80 request redirects to HTTPS, preflight follows that redirect once, and on
+          renewal the challenge is answered on port 443 by nginx itself. You no longer need to turn the
+          redirect off for the challenge path.
+        </li>
+        <li>
+          <strong className="text-foreground">A redirected request that does not reach this server</strong>{" "}
+          fails with:{" "}
+          <code className={C}>
+            a redirect sends Let&apos;s Encrypt to https://&lt;domain&gt;, and that does not reach this
+            server&apos;s challenge (HTTP &lt;status&gt;)
+          </code>
+          . What to do: this server&apos;s port 443 does answer the challenge, so check what serves{" "}
+          <code className={C}>https://&lt;domain&gt;</code> publicly (DNS, CDN or proxy setting), or turn off
+          the HTTPS redirect for <code className={C}>/.well-known/acme-challenge/</code>.
+        </li>
+        <li>
+          <strong className="text-foreground">This server&apos;s nginx answered but does not route the
+          challenge</strong> is a different, specific failure:{" "}
+          <code className={C}>
+            this server&apos;s nginx answered but does not route the challenge for &lt;domain&gt; (config:
+            &lt;file&gt;, reason: &lt;reason&gt;)
+          </code>
+          . The reason is one of <em>no challenge location</em>, <em>hand-edited</em>,{" "}
+          <em>redirect or return before locations</em> or <em>no server block for this name</em>, and{" "}
+          <code className={C}>config:</code> names the nginx file that answered (or{" "}
+          <code className={C}>none: the default server answered</code>).
+        </li>
+      </ul>
+      <p className="text-muted text-sm leading-relaxed mb-4">
+        That failure comes with a <strong className="text-foreground">one-click fix</strong> in the dashboard
+        (SSL page), the CLI and the Hub:
+      </p>
+      <ul className="list-disc pl-5 space-y-2 text-sm text-muted leading-relaxed mb-4">
+        <li>It always shows the <strong className="text-foreground">diff</strong> first, and nothing is written until you confirm. In the CLI the diff is printed and you are asked; <code className={C}>--yes</code> applies it. From the Hub it is a preview followed by a confirmed apply.</li>
+        <li>A managed, unmodified config is regenerated. A hand-edited config gets only the challenge location inserted as the first line inside each matching <code className={C}>server</code> block on 80 and 443; the rest of the file stays byte-identical.</li>
+        <li>Applying it backs the file up first, writes it, tests with <code className={C}>nginx -t</code> and reloads. On any failure the previous bytes are restored and nginx is reloaded again.</li>
+        <li>API: <code className={C}>POST /api/ssl/fix-challenge/:domain</code> (without <code className={C}>confirm: true</code> it only previews). Hub: <code className={C}>hub:manageSSL {"{"} action: &quot;fixChallenge&quot;, domain, confirm {"}"}</code>.</li>
+      </ul>
+      <p className="text-muted text-sm leading-relaxed mb-10">
+        The older message <code className={C}>Cloudflare &apos;Always Use HTTPS&apos; or a redirect sends
+        Let&apos;s Encrypt to https for &lt;domain&gt;</code> still appears when there is no domain server
+        block yet (a first issuance) or the redirect itself is what stops the challenge. The fix it prints is
+        to turn off that redirect for the domain until the first certificate exists.
       </p>
 
       <h2 id="stages" className="text-xl font-bold mt-10 mb-4 text-foreground">Live stages</h2>
@@ -127,7 +187,7 @@ export default function SSLPage() {
           <tr className="bg-primary/[0.015] hover:bg-primary/[0.03] transition-colors"><td className="py-3 px-4 font-mono text-xs text-muted">6</td><td className="py-3 px-4 font-mono text-xs text-primary">files written</td><td className="py-3 px-4 text-muted text-xs leading-relaxed"><code className={C}>fullchain.pem</code> and <code className={C}>privkey.pem</code> are on disk.</td></tr>
           <tr className="hover:bg-primary/[0.03] transition-colors"><td className="py-3 px-4 font-mono text-xs text-muted">7</td><td className="py-3 px-4 font-mono text-xs text-primary">nginx config test</td><td className="py-3 px-4 text-muted text-xs leading-relaxed"><code className={C}>nginx -t</code> with the new paths. Reported as <code className={C}>skipped</code> for DNS-01 and standalone.</td></tr>
           <tr className="bg-primary/[0.015] hover:bg-primary/[0.03] transition-colors"><td className="py-3 px-4 font-mono text-xs text-muted">8</td><td className="py-3 px-4 font-mono text-xs text-primary">nginx reload</td><td className="py-3 px-4 text-muted text-xs leading-relaxed">A graceful reload, so the new certificate is the one being served. Also <code className={C}>skipped</code> for DNS-01 and standalone.</td></tr>
-          <tr className="hover:bg-primary/[0.03] transition-colors"><td className="py-3 px-4 font-mono text-xs text-muted">9</td><td className="py-3 px-4 font-mono text-xs text-primary">https verified</td><td className="py-3 px-4 text-muted text-xs leading-relaxed">The served certificate matches the file. <code className={C}>skipped</code> as <code className={C}>served by Cloudflare&apos;s edge</code> when the name is proxied.</td></tr>
+          <tr className="hover:bg-primary/[0.03] transition-colors"><td className="py-3 px-4 font-mono text-xs text-muted">9</td><td className="py-3 px-4 font-mono text-xs text-primary">https verified</td><td className="py-3 px-4 text-muted text-xs leading-relaxed">This server&apos;s own nginx on <code className={C}>127.0.0.1:443</code> serves the new certificate (X509 fingerprint matches the file). Works behind Cloudflare too, because it asks this server, not the edge.</td></tr>
         </tbody>
       </table>
       <ul className="list-disc pl-5 space-y-1.5 text-sm text-muted leading-relaxed mb-6">
@@ -149,13 +209,32 @@ export default function SSLPage() {
       <h2 id="automatic-renewal" className="text-xl font-bold mt-10 mb-4 text-foreground">Automatic Renewal</h2>
       <p className="text-muted text-sm leading-relaxed mb-4">The background service (<code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">ezz service install</code>) renews certificates on its own, so nothing has to be open. Without the service, the same job runs while the dashboard is open.</p>
       <ul className="list-disc pl-5 space-y-2 text-sm text-muted leading-relaxed mb-6">
-        <li><strong className="text-foreground">HTTP-01 certificates are renewed 7 days before they expire.</strong> Change the window (1–30 days) or switch it off in Settings, in the dashboard or the CLI.</li>
-        <li><strong className="text-foreground">nginx is never stopped by an unattended renewal.</strong> It uses proxy mode only, then reloads nginx so the new certificate is the one being served.</li>
+        <li><strong className="text-foreground">HTTP-01 certificates are renewed 7 days before they expire by default.</strong> The window stays 7 days and can be set from 1 to 30 days in Settings, in the dashboard or the CLI; a stored value such as 10 is honoured. Renewal can also be switched off.</li>
+        <li><strong className="text-foreground">Automatic renewal never stops nginx.</strong> Whenever nginx is running, an unattended renewal uses proxy mode (with the challenge on port 80 and 443) whatever <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">sslChallengeMode</code> says, and it never falls back to standalone. If that cannot work, the error says: <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">automatic renewal does not stop nginx; renew by hand (SSL page → Renew, confirm the brief stop) or fix: &lt;the preflight fix&gt;</code>. If nginx is not running there is nothing to stop, so standalone is allowed.</li>
+        <li><strong className="text-foreground">Manual issuance or renewal asks before a brief stop.</strong> If standalone is the only way while nginx is running, the dashboard asks &quot;Stop nginx for a few seconds?&quot; (default No); the CLI asks the same question — <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">--yes</code> does <strong className="text-foreground">not</strong> answer it, <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">--allow-stop</code> does; the API needs <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">allowStop: true</code>. Without that confirmation the answer is <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">409 needs_stop_confirmation</code> with the reason and fix, and nginx is not touched.</li>
         <li><strong className="text-foreground">A renewal keeps the certificate&apos;s names.</strong> One issued with <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">www</code> is renewed with <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">www</code>.</li>
         <li><strong className="text-foreground">DNS-01 certificates (every wildcard) are not renewed automatically.</strong> They need a TXT record you add at your DNS provider. They keep getting the expiry warning, which says a manual renewal is needed.</li>
         <li><strong className="text-foreground">Certificates no enabled domain uses are left alone,</strong> so a leftover cannot spend Let&apos;s Encrypt&apos;s failure budget.</li>
-        <li><strong className="text-foreground">You are notified either way</strong> — &quot;renewed&quot; or &quot;renewal failed, and why&quot; — on the channels set for that domain&apos;s certificate-expiry event. The job runs every 12 hours and once at every daemon start; a failed attempt is not retried sooner than <strong className="text-foreground">6 hours</strong> after the previous one, so a restart loop cannot burn Let&apos;s Encrypt&apos;s failed-validation budget.</li>
+        <li><strong className="text-foreground">A renewal succeeds only when the new certificate is actually served.</strong> The new files stay on disk even if nginx reload or the served-certificate check fails, and the next run retries. The job runs every 12 hours and once at every daemon start; a failed attempt is not retried sooner than <strong className="text-foreground">6 hours</strong> after the previous one, so a restart loop cannot burn Let&apos;s Encrypt&apos;s failed-validation budget.</li>
       </ul>
+
+      <h3 id="renewal-alerts" className="text-base font-bold mt-8 mb-3 text-foreground">Renewal alerts and failing renewals</h3>
+      <ul className="list-disc pl-5 space-y-2 text-sm text-muted leading-relaxed mb-4">
+        <li><strong className="text-foreground">Every failed automatic renewal notifies</strong> on the channels set for that domain&apos;s certificate-expiry event, and a successful renewal sends its own &quot;renewed&quot; notice.</li>
+        <li><strong className="text-foreground">3 days or less left is urgent.</strong> The failure event carries <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">urgent: true</code> and <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">severity: &quot;danger&quot;</code>, and is sent on every run. Every other failed renewal also notifies on every run; the notification claim still stops duplicate sends within one run.</li>
+        <li><strong className="text-foreground">You see failing renewals even without a notification channel.</strong> The dashboard shows a banner on Overview and SSL while any certificate is failing; <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">ezz ssl list</code> prints a <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">FAILING RENEWALS</code> section and marks the certificate <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">FAILING</code>; <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">ezz service status</code> prints <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">Certificate renewals: N failing — &lt;domain&gt;: &lt;reason&gt;</code>. The API list carries <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">renewal: {"{"} lastResult, lastError, failures, lastAttemptAt {"}"}</code> per certificate and <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">GET /api/ssl/failing-renewals</code>.</li>
+      </ul>
+
+      <h3 id="served-certificate" className="text-base font-bold mt-8 mb-3 text-foreground">Stored expiry versus the served certificate</h3>
+      <p className="text-muted text-sm leading-relaxed mb-4">
+        The stored expiry is the date inside the certificate file on disk. The <strong className="text-foreground">served certificate</strong> is
+        what this server&apos;s own nginx presents right now on port 443 for that domain — a local TLS handshake with the
+        domain&apos;s name, cached for 10 minutes. They can differ when nginx still serves an older certificate after a reload
+        failed or was skipped. The SSL list and <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">ezz ssl list</code> then
+        show &quot;served certificate expires on …&quot; next to the stored expiry. The API field is{" "}
+        <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">served: {"{"} notAfter, fingerprintMatches {"}"}</code>{" "}
+        (or <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">null</code> when nothing answers).
+      </p>
 
       <h3 id="renewal-state" className="text-base font-bold mt-8 mb-3 text-foreground">What each certificate&apos;s plan is</h3>
       <p className="text-muted text-sm leading-relaxed mb-4">
@@ -283,23 +362,58 @@ export default function SSLPage() {
 
       <h2 id="deletion" className="text-xl font-bold mt-10 mb-4 text-foreground">Deleting a certificate</h2>
       <p className="text-muted text-sm leading-relaxed mb-4">
-        The SSL page offers <strong className="text-foreground">Delete</strong> on a certificate whose
-        files cannot be read (the <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">error</code>{" "}
-        state), which is how a leftover or broken certificate folder is cleaned up. The same removal
-        is available for any certificate through the API and from the Hub. It removes the
-        certificate&apos;s directory (fullchain, private key and metadata) and cannot be undone.
+        Easy DevOps deletes only the files it recorded for that certificate, never a folder it did not create or a
+        file it does not recognise. Before deleting anything it writes a{" "}
+        <strong className="text-foreground">verified backup</strong> of the certificate directory under{" "}
+        <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">&lt;dataDir&gt;/cert-backups/&lt;domain&gt;/&lt;stamp&gt;/</code>{" "}
+        (private keys restricted to 0600). Every copied file is re-read and hashed; if any copy does not verify, the
+        error is <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">The backup of &lt;file&gt; did not verify.</code>{" "}
+        and nothing is deleted.
       </p>
+      <p className="text-muted text-sm leading-relaxed mb-4">
+        A certificate still used by an enabled domain (or referenced by an nginx config) is not deleted by default.
+        The refusal carries <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">code: &quot;cert_in_use&quot;</code>{" "}
+        with <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">usedBy</code>,{" "}
+        <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">domains</code>,{" "}
+        <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">choices: [&quot;renew&quot;, &quot;replace&quot;, &quot;remove-https&quot;]</code>{" "}
+        and the config files and line numbers that reference it. You have three choices:
+      </p>
+      <table className="w-full text-sm border-collapse mb-6">
+        <thead>
+          <tr>
+            <th className="text-left py-2.5 px-4 text-[11px] font-bold uppercase tracking-wider text-muted border-b border-border">Choice</th>
+            <th className="text-left py-2.5 px-4 text-[11px] font-bold uppercase tracking-wider text-muted border-b border-border">What it does</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td className="py-3 px-4 font-mono text-xs text-primary align-top">renew</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">Renew the certificate and keep serving it. Usually what you want when the certificate still works.</td>
+          </tr>
+          <tr className="bg-primary/[0.015]">
+            <td className="py-3 px-4 font-mono text-xs text-primary align-top">replace</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">Point the domains that use it at another certificate instead. The replacement must exist and cover every affected domain name; otherwise the answer is <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">replacement_mismatch</code> and nothing changes. CLI: <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">--in-use replace --replacement &lt;certificate&gt;</code>.</td>
+          </tr>
+          <tr>
+            <td className="py-3 px-4 font-mono text-xs text-primary align-top">remove-https</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">Disable HTTPS on the domains that use it, then delete the certificate. The sites keep serving over HTTP until you give them another certificate. CLI: <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">--in-use remove-https</code>.</td>
+          </tr>
+        </tbody>
+      </table>
       <ul className="list-disc pl-5 space-y-2 text-sm text-muted leading-relaxed mb-10">
-        <li><strong className="text-foreground">Refused while an enabled domain still uses it.</strong> The answer names the nginx config files and line numbers that reference it, so you can disable SSL on those domains (or remove the lines) first. Nothing is deleted on a refusal.</li>
-        <li>Deleting certificate files never edits nginx for you — that is the point of the refusal.</li>
-        <li>API: <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">DELETE /api/ssl/:domain</code>. From the Hub the same action needs the <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">ssl.delete</code> permission.</li>
+        <li><strong className="text-foreground">Replace and remove-https are one transaction.</strong> Every affected nginx config and the domains record are backed up first, then changed, regenerated, tested with <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">nginx -t</code> and reloaded; only then is the certificate deleted. On any failure the configs and the record are restored byte for byte, nginx is reloaded again, and the certificate is kept.</li>
+        <li><strong className="text-foreground">Hand-edited configs are refused.</strong> If a config that would be changed was edited by hand (or is not managed by Easy DevOps), the answer is <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">hand_edited</code>, nothing is changed and the certificate is kept. Edit the file by hand or restore a managed version, then try again.</li>
+        <li><strong className="text-foreground">API:</strong> <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">DELETE /api/ssl/:domain</code> with <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">inUse</code> (<code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">refuse</code> default, <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">remove-https</code>, <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">replace</code>) and <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">replacement</code>. From the Hub the same action needs <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">ssl.delete</code>, plus <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">domains.edit</code> and <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">nginx.reload</code> for replace or remove-https.</li>
+        <li><strong className="text-foreground">CLI:</strong> <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">ezz ssl delete &lt;domain&gt; --in-use=&lt;choice&gt;</code>. Without <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">--in-use</code> an in-use certificate is refused with the choices listed, and <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">--yes</code> does not imply one.</li>
       </ul>
 
       <h2 id="file-structure" className="text-xl font-bold mt-10 mb-4 text-foreground">Certificate File Structure</h2>
       <CodeBlock lang="text" filename="Certificate paths">{`{sslDir}/{domain}/fullchain.pem          ← Certificate chain
 {sslDir}/{domain}/privkey.pem            ← Private key
 {sslDir}/{domain}/ez-cert.json           ← How it was validated (proxy, standalone or DNS-01)
-{sslDir}/.account/account.key            ← ACME account key (reused across issuances)`}</CodeBlock>
+{sslDir}/.account/account.key            ← ACME account key (reused across issuances)
+{sslDir}/_easy-devops-catchall/          ← Self-signed cert for the catch-all on old nginx only
+<dataDir>/cert-backups/{domain}/{stamp}/ ← Verified backup written before every deletion`}</CodeBlock>
       <p className="text-xs text-muted mt-[-16px] mb-10"><strong className="text-foreground">Defaults:</strong> Linux <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">/etc/easy-devops/ssl/</code> · Windows <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">C:\easy-devops\ssl\</code></p>
 
       <DocsPagination
