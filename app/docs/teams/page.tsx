@@ -207,6 +207,7 @@ const policy: PolicyRow[] = [
   { command: "hub:manageSSL", action: "renew", grant: "ssl.renew", scope: "server", agent: "ssl.renew" },
   { command: "hub:manageSSL", action: "renewAll", grant: "ssl.renewAll", scope: "server", agent: "ssl.renewAll" },
   { command: "hub:manageSSL", action: "suggest", grant: "nginx.config.view", scope: "server", agent: "nginx.config.view" },
+  { command: "hub:nginxAction", action: "rejectUnknown", grant: "nginx.config.edit", scope: "server", agent: "nginx.config.edit + nginx.reload" },
   { command: "hub:nginxAction", action: "reload", grant: "nginx.reload", scope: "server", agent: "nginx.reload" },
   { command: "hub:nginxAction", action: "restart", grant: "nginx.restart", scope: "server", agent: "nginx.restart" },
   { command: "hub:nginxAction", action: "start", grant: "nginx.start", scope: "server", agent: "nginx.start" },

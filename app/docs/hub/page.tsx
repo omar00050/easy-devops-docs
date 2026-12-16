@@ -442,6 +442,42 @@ ezops://ez.hub.devxor.team|a1b2c3d4-...|<shown-once>
         writes one timing line per command to its log — name, duration and outcome, never the payload.
       </p>
 
+      <h2 id="reject-unknown-domains" className="text-xl font-bold mt-10 mb-4 text-foreground">
+        Reject unknown domains
+      </h2>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        On a server, Easy DevOps can write a generated catch-all default server (<code className={C}>00-easy-devops-catchall.conf</code>)
+        that answers requests for domains that are not configured on that server instead of letting them reach another site:
+        port 80 closes the connection (<code className={C}>return 444</code>) and port 443 refuses the TLS handshake
+        (<code className={C}>ssl_reject_handshake on</code> on nginx 1.19.4 or newer) or presents a one-time self-signed
+        certificate and closes it. The setting lives on the server — the dashboard&apos;s Nginx page, or{" "}
+        <code className={C}>ezz nginx reject-unknown on|off</code> — and is also on the Hub&apos;s server page under{" "}
+        <strong className="text-foreground">Nginx</strong>.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        Turn it on when the server should not answer host names nobody configured there — random hostnames pointing at the
+        IP, or a <code className={C}>default_server</code> site answering with the wrong domain. Turning it on is confirmed
+        first; nginx is tested with <code className={C}>nginx -t</code> and reloaded, and if the test fails the previous
+        files are restored and nothing changes. Two people changing it at once: the second sees the new state and confirms
+        again.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        <strong className="text-foreground">Cloudflare and older agents.</strong> The Hub requires Easy DevOps 1.4.11 or
+        later on the server (it shows &quot;Needs Easy DevOps 1.4.11 or later on this server.&quot; otherwise); on an
+        Easy DevOps server older than 1.4.11, turning it on from the Hub is not offered. On older agents, adding a new
+        domain behind Cloudflare may fail with HTTP 520 until the domain is saved, because the catch-all closes the
+        Let&apos;s Encrypt challenge path. From 1.4.11 the catch-all keeps the Let&apos;s Encrypt challenge path (<code className={C}>/.well-known/acme-challenge/</code>)
+        open, so new domains behind Cloudflare can still be added and get certificates.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-10">
+        Changing it needs the Hub key <code className={C}>nginx.config.edit</code> (<strong className="text-foreground">Nginx › Edit configuration files</strong> — the
+        Owner, <code className={C}>administrator</code> and roles or overrides holding it; Member and Viewer do not by
+        default, and a server override can allow or deny it) and the server&apos;s own permissions{" "}
+        <code className={C}>nginx.config.edit</code> and <code className={C}>nginx.reload</code> (Settings → Hub on the
+        server). Seeing the state needs <code className={C}>nginx.view</code> (<strong className="text-foreground">Nginx › See nginx</strong>).
+        Direct app shares never see or change it. Every change and failed attempt is written to the action log.
+      </p>
+
       <h2 id="signing-in" className="text-xl font-bold mt-10 mb-4 text-foreground">
         Signing in to the Hub
       </h2>
