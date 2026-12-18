@@ -3,6 +3,7 @@ import DocsPagination from "@/components/DocsPagination";
 import DocPage from "@/components/DocPage";
 import SecurityUpdateNotice from "@/components/SecurityUpdateNotice";
 import CodeBlock from "@/components/CodeBlock";
+import VersionBadge from "@/components/VersionBadge";
 
 export const metadata: Metadata = {
   title: "Maintenance & Updates",
@@ -38,7 +39,9 @@ export default function MaintenancePage() {
       <SecurityUpdateNotice />
 
       <h2 id="updates" className="text-xl font-bold mt-10 mb-4 text-foreground">
-        Updating Easy DevOps
+        Updating Easy DevOps{" "}
+        <VersionBadge kind="added" version="1.4.0" />{" "}
+        <VersionBadge kind="changed" version="1.4.11" />
       </h2>
       <p className="text-sm text-muted leading-relaxed mb-4">
         Updates are lifted over the installation, not over your data. The database and certificates
@@ -53,6 +56,7 @@ export default function MaintenancePage() {
         <li>Phases are <code className={C}>starting</code>, <code className={C}>stopping</code>, <code className={C}>updating</code>, <code className={C}>restarting</code>, then <code className={C}>done</code> or <code className={C}>failed</code>. A worker that disappears leaves the run as <code className={C}>interrupted</code> (no heartbeat for 45 seconds), never as still running.</li>
         <li>
           <strong className="text-foreground">On Windows the npm step runs in a detached update worker.</strong>{" "}
+          <VersionBadge kind="added" version="1.4.11" />{" "}
           The caller stops the service, writes a handoff record to <code className={C}>update-status.json</code>{" "}
           and starts the worker, then exits so the package folder is free. The worker waits for the caller
           (up to 60 seconds), runs <code className={C}>npm install -g easy-devops@&lt;version&gt;</code> in a
@@ -86,7 +90,8 @@ export default function MaintenancePage() {
       </p>
 
       <h2 id="cleanup" className="text-xl font-bold mt-10 mb-4 text-foreground">
-        Reclaiming disk space
+        Reclaiming disk space{" "}
+        <VersionBadge kind="added" version="1.4.0" />
       </h2>
       <p className="text-sm text-muted leading-relaxed mb-4">
         <code className={C}>ezz cleanup</code> audits, then removes only what you pick. It covers the
@@ -114,7 +119,7 @@ ezz cleanup --yes      # in scripts, after reviewing the list`}</CodeBlock>
       </p>
       <ul className="list-disc pl-5 space-y-2 text-sm text-muted leading-relaxed mb-6">
         <li><strong className="text-foreground">Download backup</strong> — settings and domains. Both the dashboard password and its hash are deliberately excluded.</li>
-        <li><strong className="text-foreground">Restore</strong> — accepts the same file and rewrites the configuration from it. The password, listen address and auth mode are kept from the current installation rather than restored, so an old backup cannot re-open the listener or bring back a removed password.</li>
+        <li><strong className="text-foreground">Restore</strong>{" "}<VersionBadge kind="changed" version="1.4.0" /> — accepts the same file and rewrites the configuration from it. The password, listen address and auth mode are kept from the current installation rather than restored, so an old backup cannot re-open the listener or bring back a removed password.</li>
         <li>Certificates are files on disk, not database rows; back up <code className={C}>sslDir</code> separately if you need them.</li>
         <li><code className={C}>uninstall --purge</code> exports a backup before it removes anything.</li>
       </ul>
@@ -124,7 +129,8 @@ ezz cleanup --yes      # in scripts, after reviewing the list`}</CodeBlock>
       </p>
 
       <h2 id="setup-code" className="text-xl font-bold mt-10 mb-4 text-foreground">
-        Issuing a setup code
+        Issuing a setup code{" "}
+        <VersionBadge kind="added" version="1.4.0" />
       </h2>
       <p className="text-sm text-muted leading-relaxed mb-4">
         First-run setup has to be reachable before a password exists, so a one-time code proves that
@@ -141,7 +147,8 @@ ezz cleanup --yes      # in scripts, after reviewing the list`}</CodeBlock>
       </ul>
 
       <h2 id="uninstall" className="text-xl font-bold mt-10 mb-4 text-foreground">
-        Uninstalling
+        Uninstalling{" "}
+        <VersionBadge kind="added" version="1.4.0" />
       </h2>
       <p className="text-sm text-muted leading-relaxed mb-4">
         <code className={C}>ezz uninstall</code> alone changes nothing — it explains what a purge
@@ -153,7 +160,9 @@ ezz cleanup --yes      # in scripts, after reviewing the list`}</CodeBlock>
 # keeps:   nginx, your sites and their configs, every certificate`}</CodeBlock>
       <p className="text-sm text-muted leading-relaxed mb-4">
         In Windows Server mode, <code className={C}>ezz service uninstall</code> shows each
-        operation and limits it to five minutes. <strong className="text-foreground">Keep data</strong>{" "}
+        operation and limits it to five minutes.{" "}
+        <VersionBadge kind="changed" version="1.4.6" />{" "}
+        <strong className="text-foreground">Keep data</strong>{" "}
         leaves the database and Server-mode marker in place. <strong className="text-foreground">Move
         data</strong> copies and verifies user files, leaves runtime and wrapper folders out of the
         copy, and keeps a backup. A copy, verification, activation, or deadline failure restores the
@@ -183,7 +192,7 @@ ezz cleanup --yes      # in scripts, after reviewing the list`}</CodeBlock>
           </p>
         </div>
         <div className="rounded-xl border border-border bg-surface/50 p-4">
-          <div className="font-mono text-xs font-semibold text-primary">ezz --dev</div>
+          <div className="font-mono text-xs font-semibold text-primary">ezz --dev{" "}<VersionBadge kind="added" version="1.4.0" /></div>
           <p className="mt-1 text-xs leading-relaxed text-muted">
             Isolated <code className={C}>.dev-data</code> directory. Development never touches an installed configuration.
           </p>

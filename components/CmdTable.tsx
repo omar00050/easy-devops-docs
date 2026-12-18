@@ -2,10 +2,16 @@
 
 import { useState } from "react";
 import { Search } from "lucide-react";
+import VersionBadge, { type VersionBadgeKind } from "@/components/VersionBadge";
+
+export interface CmdBadge {
+  kind: VersionBadgeKind;
+  version: string;
+}
 
 export interface CmdGroup {
   title: string;
-  commands: { name: string; description: string }[];
+  commands: { name: string; description: string; badges?: CmdBadge[] }[];
 }
 
 export default function CmdTable({ groups }: { groups: CmdGroup[] }) {
@@ -65,7 +71,15 @@ export default function CmdTable({ groups }: { groups: CmdGroup[] }) {
                 <tbody>
                   {(search ? group.commands : group.commands).map((cmd, ci) => (
                     <tr key={ci} className={`transition-colors duration-150 ${ci % 2 === 0 ? "" : "bg-primary/[0.02]"} hover:bg-primary/[0.04]`}>
-                      <td className="py-3 px-4 font-mono font-semibold text-sm text-primary leading-none">{cmd.name}</td>
+                      <td className="py-3 px-4 font-mono font-semibold text-sm text-primary leading-none">
+                        {cmd.name}
+                        {cmd.badges?.map((badge) => (
+                          <span key={`${badge.kind}-${badge.version}`}>
+                            {" "}
+                            <VersionBadge kind={badge.kind} version={badge.version} />
+                          </span>
+                        ))}
+                      </td>
                       <td className="py-3 px-4 text-muted leading-snug">{cmd.description}</td>
                     </tr>
                   ))}

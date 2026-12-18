@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import DocsPagination from "@/components/DocsPagination";
 import DocPage from "@/components/DocPage";
 import CodeBlock from "@/components/CodeBlock";
+import VersionBadge from "@/components/VersionBadge";
 
 export const metadata: Metadata = {
   title: "Background Service",
@@ -47,7 +48,8 @@ export default function ServicePage() {
     >
 
       <h2 id="what-runs" className="text-xl font-bold mt-10 mb-4 text-foreground">
-        What runs in the background
+        What runs in the background{" "}
+        <VersionBadge kind="added" version="1.4.0" />
       </h2>
       <p className="text-sm text-muted leading-relaxed mb-4">
         The service starts <code className={C}>ezz daemon</code> — one long-running process that
@@ -74,7 +76,8 @@ export default function ServicePage() {
       </div>
 
       <h2 id="service-commands" className="text-xl font-bold mt-10 mb-4 text-foreground">
-        Service commands
+        Service commands{" "}
+        <VersionBadge kind="added" version="1.4.0" />
       </h2>
       <CodeBlock lang="bash" filename="terminal">{`# Linux: sudo asks for your password in this terminal;
 # nothing in Easy DevOps stores or sees it.
@@ -127,11 +130,11 @@ ezz service restart`}</CodeBlock>
         prints the lines that need action, each with its fix:
       </p>
       <ul className="list-disc pl-5 space-y-1.5 text-sm text-muted leading-relaxed mb-6">
-        <li><strong className="text-foreground">Operator folder access</strong> — <code className={C}>ok</code> or <code className={C}>failed - &lt;reason&gt;</code> on Windows Server.</li>
-        <li><strong className="text-foreground">Operator helper</strong> — <code className={C}>not installed (optional)</code>, <code className={C}>running (v…)</code>, <code className={C}>stopped</code> or <code className={C}>failed</code> with the reason and fix; a version mismatch names <code className={C}>ezz service repair</code>.</li>
-        <li><strong className={C}>Nginx owner</strong> — the account running nginx, or <code className={C}>not running</code>, plus one <code className={C}>Nginx startup entry:</code> line per Startup shortcut/script, task or service that mentions nginx.</li>
-        <li><strong className={C}>Saved changes not applied yet</strong> — nginx has not reloaded a tested config change; the line gives the reason and <code className={C}>ezz nginx reload</code>.</li>
-        <li><strong className={C}>Certificate renewals: N failing</strong> — the failing domain and its reason, shown even without a notification channel.</li>
+        <li><strong className="text-foreground">Operator folder access</strong> — <code className={C}>ok</code> or <code className={C}>failed - &lt;reason&gt;</code> on Windows Server.{" "}<VersionBadge kind="added" version="1.4.10" /></li>
+        <li><strong className="text-foreground">Operator helper</strong> — <code className={C}>not installed (optional)</code>, <code className={C}>running (v…)</code>, <code className={C}>stopped</code> or <code className={C}>failed</code> with the reason and fix; a version mismatch names <code className={C}>ezz service repair</code>.{" "}<VersionBadge kind="added" version="1.4.11" /></li>
+        <li><strong className={C}>Nginx owner</strong> — the account running nginx, or <code className={C}>not running</code>, plus one <code className={C}>Nginx startup entry:</code> line per Startup shortcut/script, task or service that mentions nginx.{" "}<VersionBadge kind="added" version="1.4.11" /></li>
+        <li><strong className={C}>Saved changes not applied yet</strong> — nginx has not reloaded a tested config change; the line gives the reason and <code className={C}>ezz nginx reload</code>.{" "}<VersionBadge kind="added" version="1.4.11" /></li>
+        <li><strong className={C}>Certificate renewals: N failing</strong> — the failing domain and its reason, shown even without a notification channel.{" "}<VersionBadge kind="added" version="1.4.10" /></li>
       </ul>
 
       <h3 id="platforms" className="text-base font-bold mt-8 mb-3 text-foreground">How each platform runs it</h3>
@@ -177,11 +180,14 @@ ezz service restart`}</CodeBlock>
           PM2 on Windows Server
         </a>{" "}
         for what the Hub shows and allows or refuses, what still manages the apps, and the reboot
-        behaviour on every platform.
+        behaviour on every platform.{" "}
+        <VersionBadge kind="added" version="1.4.10" />{" "}
+        <VersionBadge kind="changed" version="1.4.11" />
       </p>
 
       <h2 id="administrator-rights" className="text-xl font-bold mt-10 mb-4 text-foreground">
-        Which actions need an elevated Administrator
+        Which actions need an elevated Administrator{" "}
+        <VersionBadge kind="added" version="1.4.10" />
       </h2>
       <p className="text-sm text-muted leading-relaxed mb-4">
         The answer is different on each platform. The rule is simple: changing the service itself or
@@ -235,7 +241,8 @@ ezz service restart`}</CodeBlock>
           </tr>
           <tr>
             <td className="py-3 px-4 text-foreground font-medium align-top">
-              <code className={C}>ezz operator install|uninstall|start|stop|restart</code> (optional operator helper)
+              <code className={C}>ezz operator install|uninstall|start|stop|restart</code> (optional operator helper){" "}
+              <VersionBadge kind="added" version="1.4.11" />
             </td>
             <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">Not available — Windows Server only.</td>
             <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">Administrator PowerShell. The helper is opt-in and never installed by service install, repair, recover or update. <code className={C}>ezz operator status</code> and <code className={C}>ezz operator logs</code> need no elevation.</td>
@@ -243,7 +250,8 @@ ezz service restart`}</CodeBlock>
           </tr>
           <tr className="bg-primary/[0.015]">
             <td className="py-3 px-4 text-foreground font-medium align-top">
-              <code className={C}>ezz nginx owner-fix</code>, <code className={C}>ezz nginx startup-cleanup</code>
+              <code className={C}>ezz nginx owner-fix</code>, <code className={C}>ezz nginx startup-cleanup</code>{" "}
+              <VersionBadge kind="added" version="1.4.11" />
             </td>
             <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">Not applicable — service ownership is Windows Server only.</td>
             <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">Administrator PowerShell when stopping the foreign nginx or moving Startup entries needs it. Both ask for confirmation (or <code className={C}>--confirm</code>; <code className={C}>--yes</code> never confirms them).</td>
@@ -268,7 +276,8 @@ ezz service restart`}</CodeBlock>
         The same prompt also appears when an nginx, SSL or domain command — or{" "}
         <code className={C}>ezz --dash</code> — finds that your Windows account cannot write the
         nginx or SSL folder. In that case Easy DevOps offers the relaunch; if the folder is still
-        denied in the elevated copy, it prints the exact fix instead of pretending.
+        denied in the elevated copy, it prints the exact fix instead of pretending.{" "}
+        <VersionBadge kind="changed" version="1.4.10" />
       </p>
       <CodeBlock lang="powershell" filename="PowerShell">{`ezz service install
 This needs administrator rights. Relaunch as administrator? (Y/n)
@@ -314,7 +323,8 @@ This needs administrator rights. Relaunch as administrator? (Y/n)
 # ezz service repair from an Administrator PowerShell, which gives your account access.`}</CodeBlock>
 
       <h3 id="dashboard-elevation" className="text-base font-bold mt-8 mb-3 text-foreground">
-        What the dashboard shows when it needs elevation
+        What the dashboard shows when it needs elevation{" "}
+        <VersionBadge kind="added" version="1.4.10" />
       </h3>
       <p className="text-sm text-muted leading-relaxed mb-4">
         The dashboard never elevates and never asks for a password: it cannot raise UAC or a sudo
@@ -389,7 +399,8 @@ This needs administrator rights. Relaunch as administrator? (Y/n)
       </p>
 
       <h2 id="runtime" className="text-xl font-bold mt-10 mb-4 text-foreground">
-        The pinned Node runtime
+        The pinned Node runtime{" "}
+        <VersionBadge kind="added" version="1.4.0" />
       </h2>
       <p className="text-sm text-muted leading-relaxed mb-4">
         A service records an absolute path to one Node binary. If that path lives inside nvm and you
@@ -425,7 +436,8 @@ ezz runtime update   # move the service to a newer Node, with rollback`}</CodeBl
         <code className={C}>--lines N</code>). Updates write{" "}
         <code className={C}>&lt;dataDir&gt;/logs/update.log</code> and the result record in{" "}
         <code className={C}>&lt;dataDir&gt;/update-status.json</code>. Pending nginx changes live
-        in <code className={C}>&lt;dataDir&gt;/nginx-pending-apply.json</code>.
+        in <code className={C}>&lt;dataDir&gt;/nginx-pending-apply.json</code>.{" "}
+        <VersionBadge kind="added" version="1.4.11" />
       </p>
 
       <div className="rounded-xl border border-border bg-surface p-5 text-sm">

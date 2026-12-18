@@ -39,8 +39,8 @@ normal Next.js server build in `.next/` — the `out/` folder is not generated b
 this project's build. `npm run start` serves the result. `npm run build:offline`
 preloads a guard that rejects HTTP, HTTPS, fetch, DNS, TCP and TLS destinations
 outside loopback. It also uses the WOFF2 files in `app/fonts/` and the version
-from the parent `package.json` for the docs badge, so it does not query npm or
-GitHub.
+from the parent `package.json` as offline build metadata, so it does not query
+npm or GitHub.
 
 ## Project Structure
 
@@ -51,7 +51,7 @@ app/
   LandingPage.tsx         landing page sections
   globals.css             Tailwind 4 + design tokens
   docs/
-    layout.tsx            docs layout (sidebar, search, TOC, theme toggle)
+    layout.tsx            docs layout server wrapper (reads latest version, renders DocsShell)
     page.tsx              redirects to /docs/overview
     overview/             overview
     features/             features
@@ -68,11 +68,17 @@ app/
     api/                  dashboard API introduction (links to the contract)
     configuration/        settings reference
     platform/             platform support
+    changelog/            release history rendered from CHANGELOG.md
     faq/                  FAQ and troubleshooting
 
 components/               CodeBlock, CmdTable, InstallTabs, DocsSidebar,
-                          DocsSearch, OnThisPage, and the rest of the UI
-lib/                      docs index, site constants, live version lookup
+                          DocsSearch, OnThisPage, DocsShell, and the rest of
+                          the UI, including components/VersionBadge.tsx
+content/                  content/changelog.md + content/changelog.meta.json
+                          (synced from ../CHANGELOG.md)
+lib/                      docs index, site constants, version lookup, changelog parser/source
+scripts/                  scripts/sync-changelog.mjs, build-offline.mjs,
+                          offline-network-guard.mjs
 ```
 
 ## Editing content
@@ -83,10 +89,42 @@ dashboard API page deliberately links to
 [API-CONTRACT.md](https://github.com/omar00050/Easy-DevOps/blob/main/API-CONTRACT.md)
 rather than duplicating the endpoint list.
 
+## Docs writing rule
+
+Every new or changed feature in a release gets a
+`<VersionBadge kind="added|changed|removed" version="x.y.z" />` in the same
+change — next to the heading, command/flag row, setting name or feature card
+that documents it. Only tag where `CHANGELOG.md` (or a versioned
+`docs-rev/fix-report-1.4.*.md`) proves the version; never guess. When a feature
+changed in several versions, show the first `Added` and the latest `Changed`
+only.
+
+The Changelog page (`/docs/changelog`) is rendered from `CHANGELOG.md` — there
+is no manual step. `CHANGELOG.md` at the workspace root is the single source.
+`scripts/sync-changelog.mjs` copies it byte-for-byte to `content/changelog.md`
+and stores the sha256 in `content/changelog.meta.json`. It runs automatically
+as `predev`, `prebuild` and `prebuild:offline` when the workspace root is
+present; in a docs-only checkout or deploy (where the repository is standalone)
+it verifies the committed copy against the stored sha256. `npm run
+sync:changelog` refreshes the copy; `npm run check:changelog` fails if the copy
+is stale. Commit `content/changelog.md` and `content/changelog.meta.json` with
+a release.
+
+The latest version shown in the docs sidebar is derived from the same synced
+changelog — there is no hardcoded version.
+
 ## Deploy
 
 Any host that runs Next.js can serve it. On Vercel, import the repository and let
 it run `npm run build`.
+
+When the docs site is part of the full workspace repository, `CHANGELOG.md` is
+at the workspace root and `prebuild` refreshes `content/changelog.md` from it
+automatically. A docs-only deploy has no parent `CHANGELOG.md`, so the committed
+`content/changelog.md` and `content/changelog.meta.json` are verified against
+their stored sha256 instead. Run `npm run sync:changelog` and commit the pair
+with each release. The offline build (`scripts/build-offline.mjs`) runs the same
+changelog sync synchronously before starting Next.js.
 
 ## License
 

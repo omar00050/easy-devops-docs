@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import DocsPagination from "@/components/DocsPagination";
 import DocPage from "@/components/DocPage";
 import CodeBlock from "@/components/CodeBlock";
+import VersionBadge from "@/components/VersionBadge";
 
 export const metadata: Metadata = {
   title: "PM2 on Windows Server",
@@ -46,7 +47,7 @@ export default function Pm2WindowsServerPage() {
     >
 
       <h2 id="how-it-works" className="text-xl font-bold mt-10 mb-4 text-foreground">
-        The PM2 Easy DevOps uses
+        The PM2 Easy DevOps uses{" "}<VersionBadge kind="changed" version="1.4.9" />
       </h2>
       <p className="text-sm text-muted leading-relaxed mb-4">
         There is exactly one PM2 model, and it is yours: the standard PM2 anyone installs with{" "}
@@ -148,7 +149,7 @@ export default function Pm2WindowsServerPage() {
       </div>
 
       <h2 id="hub" className="text-xl font-bold mt-10 mb-4 text-foreground">
-        What the Hub shows and refuses
+        What the Hub shows and refuses{" "}<VersionBadge kind="changed" version="1.4.9" />
       </h2>
       <p className="text-sm text-muted leading-relaxed mb-4">
         Since 1.4.9 the agent reports the service from inside the service — installed, Windows
@@ -209,7 +210,7 @@ so the Hub can name that user. Manage the apps on the server meanwhile.`}</CodeB
         <code className={C}>service:state</code>. A deploy step command that is not a simple{" "}
         <code className={C}>npm</code>, <code className={C}>node</code> or{" "}
         <code className={C}>git</code> command fails that deploy with a clear error rather than
-        bypassing the helper.
+        bypassing the helper.{" "}<VersionBadge kind="added" version="1.4.11" />
       </p>
       <p className="text-sm text-muted leading-relaxed mb-4">
         Without a usable helper the agent refuses to act, and refuses{" "}
@@ -223,7 +224,7 @@ so the Hub can name that user. Manage the apps on the server meanwhile.`}</CodeB
       </ul>
 
       <h2 id="helper" className="text-xl font-bold mt-10 mb-4 text-foreground">
-        The operator helper and your PM2
+        The operator helper and your PM2{" "}<VersionBadge kind="added" version="1.4.11" />{" "}<VersionBadge kind="changed" version="1.4.12" />
       </h2>
       <p className="text-sm text-muted leading-relaxed mb-4">
         The operator helper is optional and opt-in on Windows Server. Install, repair, recover and
@@ -274,7 +275,7 @@ ezz operator uninstall        # removes the task and helper files only`}</CodeBl
             <td className="py-3 px-4 text-muted text-xs leading-relaxed">The Processes page lists your apps and starts, stops and restarts them; the Deployments page deploys, rolls back and reports health under your PM2. Opened from the server as <code className={C}>admin</code>, it sees exactly what <code className={C}>pm2 list</code> sees.</td>
           </tr>
           <tr className="bg-primary/[0.015]">
-            <td className="py-3 px-4 text-foreground font-medium whitespace-nowrap">CLI</td>
+            <td className="py-3 px-4 text-foreground font-medium whitespace-nowrap">CLI{" "}<VersionBadge kind="added" version="1.4.10" /></td>
             <td className="py-3 px-4 text-muted text-xs leading-relaxed">The same PM2 as the dashboard, because it is the same account. Since 1.4.10 the CLI can create, run, roll back, read logs and report status: <code className={C}>ezz deploy create|run|rollback|logs|status</code>.</td>
           </tr>
           <tr>
@@ -282,7 +283,7 @@ ezz operator uninstall        # removes the task and helper files only`}</CodeBl
             <td className="py-3 px-4 text-muted text-xs leading-relaxed"><code className={C}>pm2 list</code>, <code className={C}>pm2 logs</code> and the rest, as that user, are the ground truth.</td>
           </tr>
           <tr className="bg-primary/[0.015]">
-            <td className="py-3 px-4 text-foreground font-medium whitespace-nowrap">The Hub, with the operator helper</td>
+            <td className="py-3 px-4 text-foreground font-medium whitespace-nowrap">The Hub, with the operator helper{" "}<VersionBadge kind="added" version="1.4.11" /></td>
             <td className="py-3 px-4 text-muted text-xs leading-relaxed">When the opt-in operator helper is installed and usable, Hub process actions, app-scoped process control and Hub deploys reach your PM2 through it. Without the helper the Hub refuses them with the reason and <code className={C}>ezz operator install</code>.</td>
           </tr>
         </tbody>
@@ -295,7 +296,7 @@ ezz operator uninstall        # removes the task and helper files only`}</CodeBl
       </p>
 
       <h2 id="reboot" className="text-xl font-bold mt-10 mb-4 text-foreground">
-        After a reboot, every platform
+        After a reboot, every platform{" "}<VersionBadge kind="added" version="1.4.10" />{" "}<VersionBadge kind="changed" version="1.4.11" />
       </h2>
       <p className="text-sm text-muted leading-relaxed mb-4">
         What brings your PM2 apps back depends on the platform, because it depends on whether the
@@ -378,7 +379,7 @@ pm2 list`}</CodeBlock>
       </p>
 
       <h2 id="operator" className="text-xl font-bold mt-10 mb-4 text-foreground">
-        Telling the Hub which user runs PM2
+        Telling the Hub which user runs PM2{" "}<VersionBadge kind="added" version="1.4.9" />
       </h2>
       <p className="text-sm text-muted leading-relaxed mb-4">
         <code className={C}>ezz service install</code> records the account that ran it — name, home
@@ -400,7 +401,7 @@ ezz service repair`}</CodeBlock>
       </p>
 
       <h2 id="install" className="text-xl font-bold mt-10 mb-4 text-foreground">
-        Installing PM2
+        Installing PM2{" "}<VersionBadge kind="added" version="1.4.9" />
       </h2>
       <p className="text-sm text-muted leading-relaxed mb-4">
         PM2 is installed with the standard command, as you, into your own npm prefix and default{" "}

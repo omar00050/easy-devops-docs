@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import DocsPagination from "@/components/DocsPagination";
 import DocPage from "@/components/DocPage";
 import CodeBlock from "@/components/CodeBlock";
+import VersionBadge from "@/components/VersionBadge";
 
 export const metadata: Metadata = {
   title: "How Easy DevOps runs on Windows Server",
@@ -55,7 +56,8 @@ export default function WindowsServerPage() {
       description="On Windows Server, Easy DevOps runs as a Windows service under a limited account. That keeps the server safe and always on - and it means the service is not you. Here is who owns nginx, the optional operator helper that bridges the two accounts, and what needs an Administrator."
     >
       <h2 id="why-service" className="text-xl font-bold mt-10 mb-4 text-foreground">
-        Why the daemon is a Windows service under a limited account
+        Why the daemon is a Windows service under a limited account{" "}
+        <VersionBadge kind="added" version="1.4.0" />
       </h2>
       <p className="text-sm text-muted leading-relaxed mb-4">
         In Windows Server mode, Easy DevOps has two parts, and they run as two different accounts:
@@ -92,7 +94,8 @@ export default function WindowsServerPage() {
       </p>
 
       <h2 id="nginx-owner" className="text-xl font-bold mt-10 mb-4 text-foreground">
-        Who owns nginx on Windows Server
+        Who owns nginx on Windows Server{" "}
+        <VersionBadge kind="added" version="1.4.11" />
       </h2>
       <p className="text-sm text-muted leading-relaxed mb-4">
         On Windows, nginx runs as whoever started it: your account from a Startup-folder shortcut or
@@ -177,7 +180,9 @@ export default function WindowsServerPage() {
       </p>
 
       <h2 id="operator-helper" className="text-xl font-bold mt-10 mb-4 text-foreground">
-        The operator helper (opt-in)
+        The operator helper (opt-in){" "}
+        <VersionBadge kind="added" version="1.4.11" />{" "}
+        <VersionBadge kind="changed" version="1.4.12" />
       </h2>
       <p className="text-sm text-muted leading-relaxed mb-4">
         Your PM2 belongs to <em>your</em> account. The service runs as{" "}
@@ -285,7 +290,8 @@ ezz operator uninstall        # removes the task and helper files only
       </p>
 
       <h2 id="pipe-host" className="text-xl font-bold mt-10 mb-4 text-foreground">
-        The PowerShell pipe host and its checks
+        The PowerShell pipe host and its checks{" "}
+        <VersionBadge kind="added" version="1.4.11" />
       </h2>
       <p className="text-sm text-muted leading-relaxed mb-4">
         Node cannot create a named pipe with the security Windows requires without a native module,
@@ -349,7 +355,8 @@ ezz operator uninstall        # removes the task and helper files only
       </ul>
 
       <h2 id="enable-all" className="text-xl font-bold mt-10 mb-4 text-foreground">
-        Turn on every optional feature at once
+        Turn on every optional feature at once{" "}
+        <VersionBadge kind="added" version="1.4.12" />
       </h2>
       <p className="text-sm text-muted leading-relaxed mb-4">
         Windows Server has five optional features that work together.{" "}
@@ -483,12 +490,12 @@ ezz server enable-all --undo --confirm`}</CodeBlock>
             <td className="py-3 px-4 text-muted text-xs leading-relaxed">Run <code className={C}>ezz service repair</code> once if status asks for folder access, and see the nginx owner section above.</td>
           </tr>
           <tr>
-            <td className="py-3 px-4 text-foreground font-medium whitespace-nowrap">Hub process actions and deploy process control</td>
+            <td className="py-3 px-4 text-foreground font-medium whitespace-nowrap">Hub process actions and deploy process control{" "}<VersionBadge kind="added" version="1.4.11" /></td>
             <td className="py-3 px-4 text-muted text-xs leading-relaxed">Work when the operator helper is installed, running, authenticated and version-matched. Otherwise refused with <code className={C}>service_account</code> before any <code className={C}>pm2</code> runs, and the fix names <code className={C}>ezz operator install</code>.</td>
             <td className="py-3 px-4 text-muted text-xs leading-relaxed">Install the helper from an Administrator PowerShell (<code className={C}>ezz operator install</code>), or manage the apps on the server as that account.</td>
           </tr>
           <tr className="bg-primary/[0.015]">
-            <td className="py-3 px-4 text-foreground font-medium whitespace-nowrap">Hub deploys</td>
+            <td className="py-3 px-4 text-foreground font-medium whitespace-nowrap">Hub deploys{" "}<VersionBadge kind="added" version="1.4.11" /></td>
             <td className="py-3 px-4 text-muted text-xs leading-relaxed">Work through the helper when it is usable; otherwise refused before the deploy lock, run record or release folder is created, leaving nothing behind.</td>
             <td className="py-3 px-4 text-muted text-xs leading-relaxed">Install the helper, or deploy from the local dashboard as the account that owns PM2 / run <code className={C}>ezz deploy run &lt;app&gt;</code> in your terminal.</td>
           </tr>
@@ -498,7 +505,7 @@ ezz server enable-all --undo --confirm`}</CodeBlock>
             <td className="py-3 px-4 text-muted text-xs leading-relaxed">Nothing, unless nginx is owned by another account — then run the owner fix.</td>
           </tr>
           <tr className="bg-primary/[0.015]">
-            <td className="py-3 px-4 text-foreground font-medium whitespace-nowrap">Restore PM2 apps after reboot</td>
+            <td className="py-3 px-4 text-foreground font-medium whitespace-nowrap">Restore PM2 apps after reboot{" "}<VersionBadge kind="added" version="1.4.10" />{" "}<VersionBadge kind="changed" version="1.4.11" /></td>
             <td className="py-3 px-4 text-muted text-xs leading-relaxed">Applies through the installed helper on its first start after an OS boot: <code className={C}>pm2 resurrect</code> then <code className={C}>pm2 save</code> once. Without the helper it still waits for you to sign in.</td>
             <td className="py-3 px-4 text-muted text-xs leading-relaxed">Install the helper and keep Settings → General → "Restore PM2 apps after a server reboot" on (default). Run <code className={C}>pm2 save</code> after changing your app list.</td>
           </tr>
@@ -511,7 +518,8 @@ ezz server enable-all --undo --confirm`}</CodeBlock>
       </p>
 
       <h2 id="elevation" className="text-xl font-bold mt-10 mb-4 text-foreground">
-        Which actions need an elevated Administrator
+        Which actions need an elevated Administrator{" "}
+        <VersionBadge kind="added" version="1.4.10" />
       </h2>
       <p className="text-sm text-muted leading-relaxed mb-4">
         Everyday CLI use, the local dashboard, reading status and logs, and writing nginx or SSL
@@ -563,7 +571,9 @@ ezz server enable-all --undo --confirm`}</CodeBlock>
       <p className="text-sm text-muted leading-relaxed mb-4">
         The elevated window still clears inherited environment variables so they cannot affect an elevated
         Node process, but it now loads the full normal Windows Machine environment and resolves standard
-        folders with <code className={C}>[Environment]::GetFolderPath</code> and guarded fallbacks. It skips
+        folders with <code className={C}>[Environment]::GetFolderPath</code> and guarded fallbacks.{" "}
+        <VersionBadge kind="changed" version="1.4.12" />{" "}
+        It skips
         any path that cannot be resolved and builds <code className={C}>PSModulePath</code> only from
         resolved folders, so it never fails on a missing folder variable and the old{" "}
         <code className={C}>
@@ -585,7 +595,8 @@ ezz server enable-all --undo --confirm`}</CodeBlock>
       </p>
 
       <h2 id="startup-folder" className="text-xl font-bold mt-10 mb-4 text-foreground">
-        Remove nginx from the Windows Startup folder
+        Remove nginx from the Windows Startup folder{" "}
+        <VersionBadge kind="added" version="1.4.11" />
       </h2>
       <p className="text-sm text-muted leading-relaxed mb-4">
         A shortcut or script in a Windows Startup folder is how nginx often ends up owned by your
@@ -614,7 +625,8 @@ ezz nginx owner-fix --confirm
       </p>
 
       <h2 id="saved-changes" className="text-xl font-bold mt-10 mb-4 text-foreground">
-        Saved changes not applied yet
+        Saved changes not applied yet{" "}
+        <VersionBadge kind="added" version="1.4.11" />
       </h2>
       <p className="text-sm text-muted leading-relaxed mb-4">
         Every nginx config write is backed up, written, tested with{" "}
@@ -657,7 +669,9 @@ ezz nginx owner-fix --confirm
       <p className="text-sm text-muted leading-relaxed mb-4">
         Install, repair, recover and the post-update step add one inherited Modify grant for your
         account on the live <code className={C}>nginxDir</code> and <code className={C}>sslDir</code>{" "}
-        from Settings. The previous permissions are saved first and restored if the grant or its
+        from Settings.{" "}
+        <VersionBadge kind="added" version="1.4.10" />{" "}
+        The previous permissions are saved first and restored if the grant or its
         read-back fails. Nothing is granted to Users or Everyone, and SYSTEM and Administrators keep
         Full Control. Certificate private keys keep their explicit, non-inherited list (SYSTEM,
         Administrators, the service account) and add your account, so keys renewed by the daemon
@@ -688,7 +702,9 @@ ezz nginx owner-fix --confirm
         The operator helper task XML is now written as UTF-16 LE with a BOM and validated before
         registration; existing helper installs keep working, and{" "}
         <code className={C}>ezz service repair</code> refreshes an installed helper&apos;s task and version
-        when needed. <code className={C}>ezz operator install --dry-run</code> prints the task definition
+        when needed.{" "}
+        <VersionBadge kind="changed" version="1.4.12" />{" "}
+        <code className={C}>ezz operator install --dry-run</code> prints the task definition
         and account without registering anything or needing elevation. Turning on all optional Windows
         Server features with <code className={C}>ezz server enable-all --confirm</code> is opt-in, and{" "}
         <code className={C}>--undo</code> restores the 1.4.11 state — see{" "}
@@ -707,7 +723,10 @@ ezz nginx owner-fix --confirm
       <p className="text-sm text-muted leading-relaxed mb-10">
         The daemon runs a once-per-package-version nginx config upgrade on first start: managed
         domain configs get the ACME challenge location on port 443 and an enabled catch-all gets the
-        challenge location on ports 80 and 443. Files are backed up, tested and reloaded; hand-edited
+        challenge location on ports 80 and 443.{" "}
+        <VersionBadge kind="added" version="1.4.10" />{" "}
+        <VersionBadge kind="changed" version="1.4.11" />{" "}
+        Files are backed up, tested and reloaded; hand-edited
         files are left alone.
       </p>
 

@@ -24,11 +24,15 @@ export default function OnThisPage() {
         "main article .doc-content h2[id], main article .doc-content h3[id]"
       );
       setHeadings(
-        Array.from(nodes).map((node) => ({
-          id: node.id,
-          text: node.textContent?.replace(/#$/, "").trim() || node.id,
-          level: node.tagName === "H3" ? 3 : 2,
-        }))
+        Array.from(nodes).map((node) => {
+          const clone = node.cloneNode(true) as HTMLElement;
+          clone.querySelectorAll(".version-badge").forEach((badge) => badge.remove());
+          return {
+            id: node.id,
+            text: clone.textContent?.replace(/#$/, "").trim() || node.id,
+            level: node.tagName === "H3" ? 3 : 2,
+          };
+        })
       );
     };
 

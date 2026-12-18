@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import DocsPagination from "@/components/DocsPagination";
 import DocPage from "@/components/DocPage";
+import VersionBadge from "@/components/VersionBadge";
 
 export const metadata: Metadata = {
   title: "Features",
@@ -27,7 +28,7 @@ export const metadata: Metadata = {
 const features = [
   { icon: "🌐", title: "Nginx Management", desc: "Start, stop, reload, and view error logs. Built-in config editor. Install nginx with apt-get on Linux, or from the current stable build on nginx.org on Windows (winget is not used)." },
   { icon: "🔑", title: "SSL Certificates", desc: "Issue and renew Let's Encrypt certs via acme-client. HTTP-01, DNS-01, wildcard certs, automatic renewal in the background, expiry tracking, a certificate suggestion when you add a domain, and deletion that is refused while a config still references it." },
-  { icon: "🚀", title: "Deployments", desc: "Put a project from a git repository on the server: fetched, built and started under PM2, with a health check, automatic rollback and earlier releases kept. Link a domain, move an app, and trigger it from the dashboard, GitHub Actions or the Hub." },
+  { icon: "🚀", title: "Deployments", badge: true, desc: "Put a project from a git repository on the server: fetched, built and started under PM2, with a health check, automatic rollback and earlier releases kept. Link a domain, move an app, and trigger it from the dashboard, GitHub Actions or the Hub." },
   { icon: "🔗", title: "Domain Management", desc: "Reverse proxy configs with SSL, external URL backends, wildcard domains, WebSocket-ready proxying, an optional behind-Cloudflare real IP, gzip, rate limiting, security headers, and custom timeouts." },
   { icon: "🖥️", title: "Processes", desc: "List every PM2 app with status, CPU, memory, uptime and restart count, and start, stop or restart it. Easy DevOps does not install PM2; it reports when it is missing." },
   { icon: "☁️", title: "Hub", desc: "Pair a server over an outbound connection — no inbound port. Per-permission control is enforced on the server, and process control, deployments, domains and certificates can be granted one action at a time." },
@@ -82,7 +83,7 @@ export default function FeaturesPage() {
         <li><strong className="text-foreground">Per-domain notification config</strong> — choose which channels receive cert_expiry and domain_health alerts for each domain individually</li>
       </ul>
 
-      <h2 id="websockets-cloudflare" className="text-xl font-bold mt-10 mb-4 text-foreground">WebSockets and Cloudflare</h2>
+      <h2 id="websockets-cloudflare" className="text-xl font-bold mt-10 mb-4 text-foreground">WebSockets and Cloudflare{" "}<VersionBadge kind="added" version="1.4.0" /></h2>
       <p className="text-sm text-muted leading-relaxed mb-4">
         Every proxied domain is WebSocket-ready: its generated config sends the upgrade headers, a single
         shared map decides the <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">Connection</code> value,
@@ -117,14 +118,14 @@ export default function FeaturesPage() {
   );
 }
 
-function FeatureCard({ icon, title, desc }: { icon: string; title: string; desc: string }) {
+function FeatureCard({ icon, title, desc, badge }: { icon: string; title: string; desc: string; badge?: boolean }) {
   return (
     <div className="bg-surface border border-border rounded-2xl p-6 relative overflow-hidden transition-all duration-200 hover:border-primary/30 hover:shadow-lg hover:shadow-primary/[0.08] hover:-translate-y-[3px] group">
       <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-primary/30 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
       <div className="w-11 h-11 rounded-xl bg-primary/[0.12] border border-primary/[0.15] flex items-center justify-center text-xl mb-4 group-hover:scale-110 transition-transform duration-200">
         {icon}
       </div>
-      <h3 className="text-sm font-bold mb-2">{title}</h3>
+      <h3 className="text-sm font-bold mb-2">{title}{badge ? <>{" "}<VersionBadge kind="added" version="1.4.0" /></> : null}</h3>
       <p className="text-[13px] text-muted leading-relaxed">{desc}</p>
     </div>
   );

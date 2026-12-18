@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import DocsPagination from "@/components/DocsPagination";
 import CodeBlock from "@/components/CodeBlock";
 import DocPage from "@/components/DocPage";
+import VersionBadge from "@/components/VersionBadge";
 
 export const metadata: Metadata = {
   title: "Deployments",
@@ -35,7 +36,7 @@ export default function DeploymentsPage() {
       description="Put a project from a git repository on your server and keep it deployed. The code is fetched and built on the server, started under PM2, checked for health, and the previous release is kept one step away."
     >
 
-      <h2 id="how-it-works" className="text-xl font-bold mt-10 mb-4 text-foreground">How a deployment runs</h2>
+      <h2 id="how-it-works" className="text-xl font-bold mt-10 mb-4 text-foreground">How a deployment runs{" "}<VersionBadge kind="added" version="1.4.0" /></h2>
       <ol className="list-decimal pl-5 space-y-2 text-sm text-muted leading-relaxed mb-6">
         <li><strong className="text-foreground">Fetch</strong> — a fresh checkout into its own release folder. The running release is never built over.</li>
         <li><strong className="text-foreground">Settings</strong> — read from <code className={C}>ez.json</code>, then <code className={C}>package.json</code>, with anything you set on the app taking precedence.</li>
@@ -48,7 +49,7 @@ export default function DeploymentsPage() {
         💡 Nothing before the switch touches what is running, so <strong className="text-foreground">a broken build or a failed migration costs nothing</strong>. If the new release crashes at boot — it exits, PM2 restarts it, or the health check fails — the previous release is started again automatically and the run says why. The switch itself is a restart: the app is down for as long as it takes to start.
       </div>
 
-      <h3 id="boot-crash" className="text-base font-bold mt-8 mb-3 text-foreground">When the new release does not start</h3>
+      <h3 id="boot-crash" className="text-base font-bold mt-8 mb-3 text-foreground">When the new release does not start{" "}<VersionBadge kind="added" version="1.4.0" /></h3>
       <p className="text-muted text-sm leading-relaxed mb-4">
         A health check on its own can be fooled by a release that answers once and then crash-loops. So a release also has to <strong className="text-foreground">stay online under PM2</strong>: a process PM2 reports as errored or stopped, or one that keeps restarting over the confirmation window, fails the deployment even though a probe answered. In cluster mode every worker is watched, and one bad worker fails the release even when the others are healthy.
       </p>
@@ -61,7 +62,7 @@ export default function DeploymentsPage() {
         <li><strong className="text-foreground">The last lines of the new release&apos;s PM2 output</strong>, with every environment value on the app replaced by <code className={C}>***</code>. They are read <em>before</em> the rollback reuses the PM2 name, so they still belong to the release that failed.</li>
       </ul>
 
-      <h2 id="runtime" className="text-xl font-bold mt-10 mb-4 text-foreground">Runtime and presets</h2>
+      <h2 id="runtime" className="text-xl font-bold mt-10 mb-4 text-foreground">Runtime and presets{" "}<VersionBadge kind="added" version="1.4.0" /></h2>
       <p className="text-muted text-sm leading-relaxed mb-4">
         Every app records the runtime it runs on. <strong className="text-foreground">Node.js</strong> is the only
         one you can select today; Python, Go and a static site appear on the same card row, disabled and
@@ -94,7 +95,7 @@ export default function DeploymentsPage() {
         starting point, not a detection.
       </p>
 
-      <h2 id="steps" className="text-xl font-bold mt-10 mb-4 text-foreground">Steps</h2>
+      <h2 id="steps" className="text-xl font-bold mt-10 mb-4 text-foreground">Steps{" "}<VersionBadge kind="added" version="1.4.0" /></h2>
       <p className="text-muted text-sm leading-relaxed mb-4">
         What a deployment runs is an ordered list of at most <strong className="text-foreground">five steps</strong>.
         Each one is a command line, a kind, and an on/off switch. It can be set on the app in the dashboard or in
@@ -126,16 +127,16 @@ export default function DeploymentsPage() {
       <h2 id="requirements" className="text-xl font-bold mt-10 mb-4 text-foreground">Requirements</h2>
       <ul className="list-disc pl-5 space-y-1.5 text-sm text-muted leading-relaxed mb-4">
         <li><strong className="text-foreground">git</strong> on the server, on the PATH of the Easy DevOps service.</li>
-        <li><strong className="text-foreground">PM2</strong> - install it with <code className={C}>npm install -g pm2</code>, accept the installer&apos;s offer, or press <strong className="text-foreground">Install PM2</strong> on this page; all three run the same command into your own npm prefix and default <code className={C}>PM2_HOME</code>. Creating an app when PM2 is missing still succeeds (creating does not start it) and the answer carries the offer. On a Windows Server in Server mode the service runs as <code className={C}>NT SERVICE\EasyDevOps</code> and cannot use your PM2 directly: without the opt-in operator helper, Hub deploys are refused with the reason (the fix names <code className={C}>ezz operator install</code>) while deploying from the local dashboard, as the user who runs PM2, works. With the helper installed and usable, Hub deploys run through it. See <a href="/docs/pm2-windows-server" className="text-primary hover:underline">PM2 on Windows Server</a>.</li>
+        <li><strong className="text-foreground">PM2</strong> - install it with <code className={C}>npm install -g pm2</code>, accept the installer&apos;s offer, or press <strong className="text-foreground">Install PM2</strong> on this page; all three run the same command into your own npm prefix and default <code className={C}>PM2_HOME</code>.{" "}<VersionBadge kind="added" version="1.4.9" /> Creating an app when PM2 is missing still succeeds (creating does not start it) and the answer carries the offer. On a Windows Server in Server mode the service runs as <code className={C}>NT SERVICE\EasyDevOps</code> and cannot use your PM2 directly: without the opt-in operator helper, Hub deploys are refused with the reason (the fix names <code className={C}>ezz operator install</code>) while deploying from the local dashboard, as the user who runs PM2, works. With the helper installed and usable, Hub deploys run through it. See <a href="/docs/pm2-windows-server" className="text-primary hover:underline">PM2 on Windows Server</a>.</li>
       </ul>
       <p className="text-xs text-muted leading-relaxed mb-10">
         A deployment is started from the dashboard, from a GitHub Action through the deploy hook,
         from the Hub, or by CI calling the Hub. Since 1.4.10 the CLI also has{" "}
         <code className={C}>ezz deploy list|create|run|rollback|logs|status</code>; see the{" "}
-        <a href="/docs/cli#automation" className="text-primary hover:underline">CLI Interface</a> page.
+        <a href="/docs/cli#automation" className="text-primary hover:underline">CLI Interface</a> page.{" "}<VersionBadge kind="added" version="1.4.10" />
       </p>
 
-      <h2 id="first-app" className="text-xl font-bold mt-10 mb-4 text-foreground">Your first app</h2>
+      <h2 id="first-app" className="text-xl font-bold mt-10 mb-4 text-foreground">Your first app{" "}<VersionBadge kind="added" version="1.4.0" /></h2>
       <ol className="list-decimal pl-5 space-y-2 text-sm text-muted leading-relaxed mb-6">
         <li>Open <strong className="text-foreground">Deployments</strong> in the dashboard and press <strong className="text-foreground">New app</strong>.</li>
         <li>Give it a name, the repository URL and the branch.</li>
@@ -171,7 +172,7 @@ export default function DeploymentsPage() {
         </tbody>
       </table>
 
-      <h2 id="deploy-keys" className="text-xl font-bold mt-10 mb-4 text-foreground">Deploy keys, in one step</h2>
+      <h2 id="deploy-keys" className="text-xl font-bold mt-10 mb-4 text-foreground">Deploy keys, in one step{" "}<VersionBadge kind="added" version="1.4.0" /></h2>
       <p className="text-muted text-sm leading-relaxed mb-4">
         With <strong className="text-foreground">Private — deploy key (SSH)</strong> selected, <strong className="text-foreground">Generate a deploy key for me</strong> is on by default. The app is created <em>without starting a deployment</em>, and the key is written in the same step: an ed25519 key in the app folder, with mode <code className={C}>600</code> (on Windows the data folder&apos;s ACL applies), so only the account Easy DevOps runs as can read it. The response shows the <strong className="text-foreground">public key</strong>, its SHA-256 <strong className="text-foreground">fingerprint</strong>, and an <strong className="text-foreground">Add deploy key</strong> link straight to the repository&apos;s GitHub settings. The private half is never in a response.
       </p>
@@ -185,7 +186,7 @@ export default function DeploymentsPage() {
         The private key is written only to <code className={C}>ez_deploys/&lt;app&gt;/id_deploy</code>; the pinned github.com keys are kept beside it in <code className={C}>known_hosts</code>. Neither the key nor a PEM block ever appears in a response, log, event or Hub payload. Live deployment lines redact the app&apos;s environment values and token before they leave the server.
       </p>
 
-      <h2 id="ez-json" className="text-xl font-bold mt-10 mb-4 text-foreground">ez.json</h2>
+      <h2 id="ez-json" className="text-xl font-bold mt-10 mb-4 text-foreground">ez.json{" "}<VersionBadge kind="added" version="1.4.0" /></h2>
       <p className="text-muted text-sm leading-relaxed mb-4">Optional. Put it in the repository to keep the commands with the code. It is looked for at <code className={C}>ez.json</code>, then <code className={C}>deploy/ez.json</code>, then <code className={C}>.deploy/ez.json</code>.</p>
       <CodeBlock lang="json" filename="ez.json">{`{
   "runtime": "node",
@@ -289,7 +290,7 @@ export default function DeploymentsPage() {
         <li>A mistake in <code className={C}>ez.json</code> stops the deployment before anything running is touched.</li>
       </ul>
 
-      <h3 id="cluster-mode" className="text-base font-bold mt-8 mb-3 text-foreground">Cluster mode</h3>
+      <h3 id="cluster-mode" className="text-base font-bold mt-8 mb-3 text-foreground">Cluster mode{" "}<VersionBadge kind="added" version="1.4.0" /></h3>
       <p className="text-muted text-sm leading-relaxed mb-4">
         Cluster mode runs one worker per instance under PM2 and can reload a deployment without downtime: the new workers start before the old ones stop. It is off by default — <code className={C}>execMode</code> is <code className={C}>&quot;fork&quot;</code> with one instance, which is exactly how every app ran before these fields existed.
       </p>
@@ -305,7 +306,7 @@ export default function DeploymentsPage() {
         ⚠️ Cluster mode runs several copies of the app; it must be stateless (no in-memory sessions, sockets, caches or schedulers that assume one process). The dashboard shows this warning wherever the setting appears, but it never blocks a deployment.
       </div>
 
-      <h3 id="any-language" className="text-base font-bold mt-8 mb-3 text-foreground">Any language</h3>
+      <h3 id="any-language" className="text-base font-bold mt-8 mb-3 text-foreground">Any language{" "}<VersionBadge kind="added" version="1.4.0" /></h3>
       <p className="text-muted text-sm leading-relaxed mb-4">When <code className={C}>ez.json</code> gives the commands, they are run exactly as written — the project does not have to be Node. PM2 keeps any program running.</p>
       <CodeBlock lang="json" filename="ez.json — a Python app">{`{
   "install": "pip install -r requirements.txt",
@@ -315,7 +316,7 @@ export default function DeploymentsPage() {
   "health": "/health"
 }`}</CodeBlock>
 
-      <h3 id="ez-json-steps" className="text-base font-bold mt-8 mb-3 text-foreground">Adding one to your project</h3>
+      <h3 id="ez-json-steps" className="text-base font-bold mt-8 mb-3 text-foreground">Adding one to your project{" "}<VersionBadge kind="added" version="1.4.0" /></h3>
       <ol className="list-decimal pl-5 space-y-2 text-sm text-muted leading-relaxed mb-6">
         <li>Open the app in the dashboard and go to its <strong className="text-foreground">ez.json</strong> tab. It shows a file written out from what the app deploys with today — copy it, or download it.</li>
         <li>Save it as <code className={C}>ez.json</code> at the top of the repository, next to <code className={C}>package.json</code>, and change the commands to match your project.</li>
@@ -323,7 +324,7 @@ export default function DeploymentsPage() {
       </ol>
       <p className="text-muted text-sm leading-relaxed mb-10">A value set on the app in the dashboard overrides the file. To let the file decide, leave that field empty on the app.</p>
 
-      <h2 id="domain" className="text-xl font-bold mt-10 mb-4 text-foreground">A domain for the app</h2>
+      <h2 id="domain" className="text-xl font-bold mt-10 mb-4 text-foreground">A domain for the app{" "}<VersionBadge kind="added" version="1.4.0" /></h2>
       <p className="text-muted text-sm leading-relaxed mb-4">In the app&apos;s <strong className="text-foreground">Domain &amp; folder</strong> tab, type a domain name and optionally its <strong className="text-foreground">www</strong> form. A new name is created; an existing domain is re-pointed at the app. nginx proxies it to the app&apos;s port, and a deployment that changes the port takes the domain with it. The validation and nginx output are the same as the Domains page.</p>
       <ul className="list-disc pl-5 space-y-1.5 text-sm text-muted leading-relaxed mb-6">
         <li>The app needs a port — set on it, or in <code className={C}>ez.json</code> with one deployment done — otherwise the link is refused with what to do.</li>
@@ -336,14 +337,14 @@ export default function DeploymentsPage() {
         <li>The result is an ordinary domain: it appears on the Domains page and is edited there. Deleting an app asks what to do with its domain; the default is to keep it.</li>
       </ul>
 
-      <h2 id="folder" className="text-xl font-bold mt-10 mb-4 text-foreground">Where apps live, and moving one</h2>
+      <h2 id="folder" className="text-xl font-bold mt-10 mb-4 text-foreground">Where apps live, and moving one{" "}<VersionBadge kind="added" version="1.4.0" /></h2>
       <p className="text-muted text-sm leading-relaxed mb-4">New apps are created in the <strong className="text-foreground">deployments folder</strong>: <code className={C}>ez_deploys</code> inside the Easy DevOps data directory by default, changeable in Settings. <strong className="text-foreground">Changing the setting never moves an existing app</strong> — each app records the folder it was created in and keeps using it.</p>
       <p className="text-muted text-sm leading-relaxed mb-10">To move one, use <strong className="text-foreground">Move app</strong> in its Domain &amp; folder tab and give a folder. The app is stopped in PM2, its folder is moved to <code className={C}>&lt;folder&gt;/&lt;app name&gt;</code>, and it is started again from there. Moving to another disk copies every release and can take a while.</p>
 
       <h2 id="environment" className="text-xl font-bold mt-10 mb-4 text-foreground">Environment variables</h2>
       <p className="text-muted text-sm leading-relaxed mb-10">Set them on the app, one <code className={C}>NAME=value</code> per line — a pasted <code className={C}>.env</code> file works. They are stored on the server only, and are available to install, build, migrate and the running app. They are never written to the repository and never sent to the Hub.</p>
 
-      <h2 id="persistent-data" className="text-xl font-bold mt-10 mb-4 text-foreground">Persistent data</h2>
+      <h2 id="persistent-data" className="text-xl font-bold mt-10 mb-4 text-foreground">Persistent data{" "}<VersionBadge kind="added" version="1.4.0" /></h2>
       <p className="text-muted text-sm leading-relaxed mb-4">
         Every deployment starts from a fresh checkout in a new release folder. That is what makes a failed build harmless and a rollback instant — but it also means the folder is disposable. A SQLite database, uploaded images, or a JSON log the app writes each day belong to that one release: the next deployment starts without them, and a rollback brings back the older release&apos;s <em>code</em>, not the data written since.
       </p>
@@ -377,7 +378,7 @@ export default function DeploymentsPage() {
         </tbody>
       </table>
 
-      <h3 id="persistent-seed" className="text-base font-bold mt-8 mb-3 text-foreground">The first deployment, and after</h3>
+      <h3 id="persistent-seed" className="text-base font-bold mt-8 mb-3 text-foreground">The first deployment, and after{" "}<VersionBadge kind="added" version="1.4.0" /></h3>
       <ul className="list-disc pl-5 space-y-1.5 text-sm text-muted leading-relaxed mb-6">
         <li>The first deployment after a path is listed seeds the kept location: from the live release when the app has already run, otherwise from the repository. After that the <strong className="text-foreground">kept copy is what counts</strong> — editing those files in the repository changes nothing, because the deployment will not overwrite data your app may have written since.</li>
         <li>A path that exists nowhere — a database written for the first time at runtime — is created empty: an empty folder, or an empty file when the name has an extension.</li>
@@ -392,7 +393,7 @@ export default function DeploymentsPage() {
         What not to keep: caches, compiled assets, anything the build recreates. And since each release installs its own dependencies, keeping <code className={C}>node_modules</code> would only hide which release is running with which packages — the disk cost of releases is expected, and releases are pruned for that reason.
       </p>
 
-      <h2 id="github-actions" className="text-xl font-bold mt-10 mb-4 text-foreground">Deploying from GitHub Actions</h2>
+      <h2 id="github-actions" className="text-xl font-bold mt-10 mb-4 text-foreground">Deploying from GitHub Actions{" "}<VersionBadge kind="added" version="1.4.0" /></h2>
       <p className="text-muted text-sm leading-relaxed mb-4">Every push can deploy the pushed commit, and the commit&apos;s check on GitHub turns red if the deployment fails. This uses the <strong className="text-foreground">deploy hook</strong>: a small listener that is off until you switch it on.</p>
       <ol className="list-decimal pl-5 space-y-2 text-sm text-muted leading-relaxed mb-6">
         <li>On the Deployments page, open <strong className="text-foreground">Deploy hook → Configure</strong>, switch it on, and choose how GitHub reaches it.</li>
@@ -425,7 +426,7 @@ export default function DeploymentsPage() {
       </table>
       <p className="text-muted text-sm leading-relaxed mb-6">The workflow file is the same whichever way you choose. Only the value of the <code className={C}>EZ_DEPLOY_URL</code> secret differs.</p>
 
-      <h3 id="automatic-setup" className="text-base font-bold mt-8 mb-3 text-foreground">Do it for me</h3>
+      <h3 id="automatic-setup" className="text-base font-bold mt-8 mb-3 text-foreground">Do it for me{" "}<VersionBadge kind="added" version="1.4.0" /></h3>
       <p className="text-muted text-sm leading-relaxed mb-4">For a github.com repository, the GitHub tab can do the steps itself: it stores both secrets (encrypted, the way GitHub requires), commits the workflow file to the app&apos;s branch, and adds the deploy key read-only.</p>
       <ul className="list-disc pl-5 space-y-1.5 text-sm text-muted leading-relaxed mb-6">
         <li>It needs a GitHub token that may write the repository&apos;s <strong className="text-foreground">secrets</strong>, <strong className="text-foreground">contents</strong> and <strong className="text-foreground">workflows</strong> — and administer it, for a deploy key. A token typed for this is used once and not stored.</li>
@@ -438,7 +439,7 @@ export default function DeploymentsPage() {
         🔒 A deploy token can start a deployment of <strong className="text-foreground">its own app, from that app&apos;s configured repository</strong>, and read that deployment&apos;s status. It cannot choose the repository, the commands or the environment. Only a hash of it is stored; ten wrong attempts lock a client out for 15 minutes.
       </div>
 
-      <h2 id="from-the-hub" className="text-xl font-bold mt-10 mb-4 text-foreground">Deploying from the Hub</h2>
+      <h2 id="from-the-hub" className="text-xl font-bold mt-10 mb-4 text-foreground">Deploying from the Hub{" "}<VersionBadge kind="added" version="1.4.0" /></h2>
       <p className="text-muted text-sm leading-relaxed mb-4">A paired server&apos;s apps appear in the <strong className="text-foreground">Deployments</strong> section of its Hub page. What the Hub may do is decided <strong className="text-foreground">on the server</strong>, in Settings → Hub, one switch per action. All are off until you turn them on, and the server checks every request itself.</p>
       <table className="w-full text-sm border-collapse mb-6">
         <thead>
@@ -457,9 +458,9 @@ export default function DeploymentsPage() {
         </tbody>
       </table>
       <p className="text-muted text-sm leading-relaxed mb-10">The list of apps and their status is always visible on the Hub: a paired server is a monitored server. It contains the <em>names</em> of environment variables, never their values. A deploy key can be generated, regenerated, tested and added to GitHub from the Hub under <code className={C}>deploy.manage</code>; only its public half and fingerprint ever come back. Linking a domain needs <code className={C}>deploy.manage</code> and <code className={C}>domains.create</code>, and <code className={C}>ssl.issue</code> when a new certificate is requested.</p>
-      <p className="text-muted text-sm leading-relaxed mb-10">On a Windows Server in Server mode, without the opt-in operator helper the Hub refuses a deployment before it starts: the agent runs as <code className={C}>NT SERVICE\EasyDevOps</code> and cannot use the operator&apos;s PM2 directly, so nothing is fetched, written or rolled back. The reason says which account&apos;s PM2 to use and the fix names <code className={C}>ezz operator install</code> (or <code className={C}>ezz service repair</code> so the server can record the account); deploy from the local dashboard on that server, as that user. With the operator helper installed and usable, Hub deploys work through it — its git, npm and pm2 commands go through the helper, and a deploy step command that is not a simple npm/node/git command fails with a clear error. See <a href="/docs/pm2-windows-server" className="text-primary hover:underline">PM2 on Windows Server</a>.</p>
+      <p className="text-muted text-sm leading-relaxed mb-10">On a Windows Server in Server mode, without the opt-in operator helper the Hub refuses a deployment before it starts: the agent runs as <code className={C}>NT SERVICE\EasyDevOps</code> and cannot use the operator&apos;s PM2 directly, so nothing is fetched, written or rolled back. The reason says which account&apos;s PM2 to use and the fix names <code className={C}>ezz operator install</code> (or <code className={C}>ezz service repair</code> so the server can record the account); deploy from the local dashboard on that server, as that user. With the operator helper installed and usable, Hub deploys work through it — its git, npm and pm2 commands go through the helper, and a deploy step command that is not a simple npm/node/git command fails with a clear error.{" "}<VersionBadge kind="added" version="1.4.11" /> See <a href="/docs/pm2-windows-server" className="text-primary hover:underline">PM2 on Windows Server</a>.</p>
 
-      <h2 id="rollback" className="text-xl font-bold mt-10 mb-4 text-foreground">Rolling back</h2>
+      <h2 id="rollback" className="text-xl font-bold mt-10 mb-4 text-foreground">Rolling back{" "}<VersionBadge kind="added" version="1.4.0" /></h2>
       <p className="text-muted text-sm leading-relaxed mb-4">The app&apos;s <strong className="text-foreground">Releases</strong> tab lists what is on disk. Rolling back starts an earlier release exactly as it was built — nothing is fetched or rebuilt. The newest five releases are kept by default (2–20); the live one and the one before it are never deleted. The list follows a deployment started from outside the dashboard — a push through GitHub Actions or the Hub — on its own.</p>
       <p className="text-muted text-sm leading-relaxed mb-4">Each older release also has a <strong className="text-foreground">Delete</strong> button beside <strong className="text-foreground">Roll back</strong>. Deleting removes that release&apos;s folder from the server; its deployment log stays, and persistent data is not touched. The live release and the one an automatic rollback would return to cannot be deleted, and nothing can be deleted while a deployment of the app is running.</p>
       <p className="text-muted text-sm leading-relaxed mb-10">Automatic rollback can be switched off per app. Then an unhealthy release is stopped and the deployment is reported as failed.</p>

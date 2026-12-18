@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import DocsPagination from "@/components/DocsPagination";
 import DocPage from "@/components/DocPage";
 import CodeBlock from "@/components/CodeBlock";
+import VersionBadge from "@/components/VersionBadge";
 import { ArrowRight, Cloud, Monitor, Server, ShieldCheck, ExternalLink } from "lucide-react";
 
 export const metadata: Metadata = {
@@ -116,7 +117,8 @@ export default function HubPage() {
       </p>
 
       <h2 id="pairing" className="text-xl font-bold mt-10 mb-4 text-foreground">
-        Pairing a server
+        Pairing a server{" "}
+        <VersionBadge kind="changed" version="1.4.0" />
       </h2>
       <ol className="list-decimal pl-5 space-y-2 text-sm text-muted leading-relaxed mb-4">
         <li>Add the server in the Hub. It offers two pairing methods: a connection string, or a one-time command for the server&apos;s terminal.</li>
@@ -148,7 +150,7 @@ ezops://ez.hub.devxor.team|a1b2c3d4-...|<shown-once>
         <li>Monitoring arrives on the same connection — no extra port or agent to install.</li>
       </ul>
 
-      <h3 id="pairing-cli" className="text-base font-bold mt-8 mb-3 text-foreground">Pairing from the terminal</h3>
+      <h3 id="pairing-cli" className="text-base font-bold mt-8 mb-3 text-foreground">Pairing from the terminal{" "}<VersionBadge kind="added" version="1.4.0" /></h3>
       <p className="text-sm text-muted leading-relaxed mb-4">
         The Hub&apos;s Add server page has a <strong className="text-foreground">From the CLI</strong> tab. It creates
         a command and shows it with a <strong className="text-foreground">five-minute countdown</strong> and a{" "}
@@ -169,7 +171,8 @@ ezops://ez.hub.devxor.team|a1b2c3d4-...|<shown-once>
       </ul>
 
       <h2 id="server-page" className="text-xl font-bold mt-10 mb-4 text-foreground">
-        Inside a server
+        Inside a server{" "}
+        <VersionBadge kind="added" version="1.4.0" />
       </h2>
       <p className="text-sm text-muted leading-relaxed mb-4">
         A paired server opens on the same sections as its own dashboard, in the same order and with the
@@ -209,7 +212,8 @@ ezops://ez.hub.devxor.team|a1b2c3d4-...|<shown-once>
       </ul>
 
       <h2 id="certificates" className="text-xl font-bold mt-10 mb-4 text-foreground">
-        Issuing and deleting certificates from the Hub
+        Issuing and deleting certificates from the Hub{" "}
+        <VersionBadge kind="added" version="1.4.2" />
       </h2>
       <p className="text-sm text-muted leading-relaxed mb-4">
         Since 1.4.2 the Hub&apos;s <strong className="text-foreground">SSL certificates</strong> section works like the
@@ -242,7 +246,8 @@ ezops://ez.hub.devxor.team|a1b2c3d4-...|<shown-once>
       </ul>
 
       <h2 id="permissions" className="text-xl font-bold mt-10 mb-4 text-foreground">
-        Hub permissions
+        Hub permissions{" "}
+        <VersionBadge kind="changed" version="1.4.0" />
       </h2>
       <p className="text-sm text-muted leading-relaxed mb-4">
         Every permission starts <strong className="text-foreground">off</strong>. A new pairing can
@@ -308,12 +313,14 @@ ezops://ez.hub.devxor.team|a1b2c3d4-...|<shown-once>
           <a href="/docs/pm2-windows-server" className="text-primary hover:underline">
             PM2 on Windows Server
           </a>{" "}
-          page explains why and what to use instead.
+          page explains why and what to use instead.{" "}
+          <VersionBadge kind="added" version="1.4.11" />
         </li>
       </ul>
 
       <h2 id="agent-status" className="text-xl font-bold mt-10 mb-4 text-foreground">
-        Agent status
+        Agent status{" "}
+        <VersionBadge kind="added" version="1.4.0" />
       </h2>
       <p className="text-sm text-muted leading-relaxed mb-4">
         The dashboard shows the agent state next to the pairing fields. Each state has one obvious
@@ -339,7 +346,8 @@ ezops://ez.hub.devxor.team|a1b2c3d4-...|<shown-once>
       </table>
 
       <h2 id="hub-deploys" className="text-xl font-bold mt-10 mb-4 text-foreground">
-        Deploying through the Hub
+        Deploying through the Hub{" "}
+        <VersionBadge kind="added" version="1.4.0" />
       </h2>
       <p className="text-sm text-muted leading-relaxed mb-4">
         A GitHub Action can deploy to a server that has <em>no public domain and no open port</em>.
@@ -363,7 +371,8 @@ ezops://ez.hub.devxor.team|a1b2c3d4-...|<shown-once>
       </p>
 
       <h2 id="deployment-changes" className="text-xl font-bold mt-10 mb-4 text-foreground">
-        What the Hub can do with deployments
+        What the Hub can do with deployments{" "}
+        <VersionBadge kind="added" version="1.4.0" />
       </h2>
       <p className="text-sm text-muted leading-relaxed mb-4">
         The server&apos;s Hub page has the same deployment actions as the local Deployments page, each
@@ -392,7 +401,7 @@ ezops://ez.hub.devxor.team|a1b2c3d4-...|<shown-once>
         <li>The app list is monitoring and always visible; it carries environment-variable <em>names</em>, never values.</li>
       </ul>
 
-      <h3 id="live-progress" className="text-base font-bold mt-8 mb-3 text-foreground">Live progress</h3>
+      <h3 id="live-progress" className="text-base font-bold mt-8 mb-3 text-foreground">Live progress{" "}<VersionBadge kind="added" version="1.4.0" /></h3>
       <p className="text-sm text-muted leading-relaxed mb-4">
         Any deployment streams into its run view while it runs — the current step, and new log lines
         when <code className={C}>deploy.logs</code> is granted — wherever it was started: the Hub, the
@@ -407,7 +416,8 @@ ezops://ez.hub.devxor.team|a1b2c3d4-...|<shown-once>
       </p>
 
       <h2 id="commands" className="text-xl font-bold mt-10 mb-4 text-foreground">
-        Commands, and how they answer
+        Commands, and how they answer{" "}
+        <VersionBadge kind="added" version="1.4.0" />
       </h2>
       <p className="text-sm text-muted leading-relaxed mb-4">
         The Hub sends commands down the connection the server already holds open. An action that
@@ -446,7 +456,9 @@ ezops://ez.hub.devxor.team|a1b2c3d4-...|<shown-once>
       </p>
 
       <h2 id="reject-unknown-domains" className="text-xl font-bold mt-10 mb-4 text-foreground">
-        Reject unknown domains
+        Reject unknown domains{" "}
+        <VersionBadge kind="added" version="1.4.10" />{" "}
+        <VersionBadge kind="changed" version="1.4.11" />
       </h2>
       <p className="text-sm text-muted leading-relaxed mb-4">
         On a server, Easy DevOps can write a generated catch-all default server (<code className={C}>00-easy-devops-catchall.conf</code>)
@@ -487,7 +499,8 @@ ezops://ez.hub.devxor.team|a1b2c3d4-...|<shown-once>
       </p>
 
       <h2 id="signing-in" className="text-xl font-bold mt-10 mb-4 text-foreground">
-        Signing in to the Hub
+        Signing in to the Hub{" "}
+        <VersionBadge kind="changed" version="1.4.0" />
       </h2>
       <p className="text-sm text-muted leading-relaxed mb-4">
         Failed sign-in attempts are limited per client address — the address the Hub sees through its

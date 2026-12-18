@@ -3,6 +3,7 @@ import DocsPagination from "@/components/DocsPagination";
 import InstallTabs from "@/components/InstallTabs";
 import DocPage from "@/components/DocPage";
 import SecurityUpdateNotice from "@/components/SecurityUpdateNotice";
+import VersionBadge from "@/components/VersionBadge";
 
 export const metadata: Metadata = {
   title: "Installation",
@@ -60,7 +61,7 @@ export default function InstallationPage() {
       </div>
 
       <div className="mt-6 bg-surface border border-border rounded-xl p-6">
-        <h2 id="pm2" className="text-base font-bold mb-4 text-foreground">PM2 (optional)</h2>
+        <h2 id="pm2" className="text-base font-bold mb-4 text-foreground">PM2 (optional){" "}<VersionBadge kind="added" version="1.4.9" /></h2>
         <p className="text-sm text-muted leading-relaxed mb-4">
           The installer offers PM2 when it is missing — after Easy DevOps is installed and{" "}
           <em>before</em> the background-service question, because PM2 is what runs the apps. Nothing
@@ -116,7 +117,7 @@ export default function InstallationPage() {
       </div>
 
       <div className="mt-6 bg-surface border border-border rounded-xl p-6">
-        <h2 id="windows-updates" className="text-base font-bold mb-4 text-foreground">Updating on Windows</h2>
+        <h2 id="windows-updates" className="text-base font-bold mb-4 text-foreground">Updating on Windows{" "}<VersionBadge kind="added" version="1.4.11" /></h2>
         <p className="text-sm text-muted leading-relaxed mb-4">
           <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">ezz update</code>{" "}
           and <strong className="text-foreground">Settings → Update</strong> do the pre-update checks and

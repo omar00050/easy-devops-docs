@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import DocsPagination from "@/components/DocsPagination";
 import CodeBlock from "@/components/CodeBlock";
 import DocPage from "@/components/DocPage";
+import VersionBadge from "@/components/VersionBadge";
 
 export const metadata: Metadata = {
   title: "SSL Manager",
@@ -67,7 +68,7 @@ export default function SSLPage() {
         💡 <strong className="text-foreground">Wildcard certificates</strong> (<code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">*.example.com</code>) <strong className="text-foreground">require DNS-01</strong>. HTTP-01 issuance for a wildcard is refused.
       </div>
 
-      <h2 id="preflight" className="text-xl font-bold mt-10 mb-4 text-foreground">Preflight</h2>
+      <h2 id="preflight" className="text-xl font-bold mt-10 mb-4 text-foreground">Preflight{" "}<VersionBadge kind="added" version="1.4.0" />{" "}<VersionBadge kind="changed" version="1.4.11" /></h2>
       <p className="text-muted text-sm leading-relaxed mb-4">
         Before a certificate request reaches Let&apos;s Encrypt, Easy DevOps checks that the issuance can actually
         succeed. This is not a formality: a failed validation counts against Let&apos;s Encrypt&apos;s rate limits, and
@@ -108,7 +109,7 @@ export default function SSLPage() {
         <code className={C}>served certificate</code> with the reason, and the next run retries.
       </p>
 
-      <h2 id="challenge-443" className="text-xl font-bold mt-10 mb-4 text-foreground">The challenge on port 80 and 443</h2>
+      <h2 id="challenge-443" className="text-xl font-bold mt-10 mb-4 text-foreground">The challenge on port 80 and 443{" "}<VersionBadge kind="added" version="1.4.10" /></h2>
       <p className="text-muted text-sm leading-relaxed mb-4">
         Let&apos;s Encrypt fetches the HTTP-01 challenge at{" "}
         <code className={C}>http://&lt;domain&gt;/.well-known/acme-challenge/&lt;token&gt;</code>. Every
@@ -165,7 +166,7 @@ export default function SSLPage() {
         to turn off that redirect for the domain until the first certificate exists.
       </p>
 
-      <h2 id="unknown-domains" className="text-xl font-bold mt-10 mb-4 text-foreground">Reject unknown domains and Cloudflare</h2>
+      <h2 id="unknown-domains" className="text-xl font-bold mt-10 mb-4 text-foreground">Reject unknown domains and Cloudflare{" "}<VersionBadge kind="added" version="1.4.10" />{" "}<VersionBadge kind="changed" version="1.4.11" /></h2>
       <p className="text-muted text-sm leading-relaxed mb-4">
         When &quot;Reject unknown domains&quot; is on, the generated catch-all{" "}
         <code className={C}>00-easy-devops-catchall.conf</code> is the default server on ports 80 and
@@ -214,7 +215,7 @@ export default function SSLPage() {
         </tbody>
       </table>
 
-      <h2 id="cloudflare-ssl" className="text-xl font-bold mt-10 mb-4 text-foreground">Cloudflare SSL modes and the redirect loop</h2>
+      <h2 id="cloudflare-ssl" className="text-xl font-bold mt-10 mb-4 text-foreground">Cloudflare SSL modes and the redirect loop{" "}<VersionBadge kind="added" version="1.4.11" /></h2>
       <p className="text-muted text-sm leading-relaxed mb-4">
         When a domain is saved with <code className={C}>behindCloudflare: true</code> and the HTTP →
         HTTPS redirect on, the save succeeds but the API response carries a non-fatal{" "}
@@ -232,7 +233,7 @@ export default function SSLPage() {
         is what a valid Easy DevOps certificate expects.
       </p>
 
-      <h2 id="conflicts" className="text-xl font-bold mt-10 mb-4 text-foreground">Conflicting server names and legacy configs</h2>
+      <h2 id="conflicts" className="text-xl font-bold mt-10 mb-4 text-foreground">Conflicting server names and legacy configs{" "}<VersionBadge kind="added" version="1.4.11" /></h2>
       <p className="text-muted text-sm leading-relaxed mb-4">
         nginx uses the first loaded <code className={C}>server_name</code> for an address and port; a
         later file defining the same name is ignored and <code className={C}>nginx -t</code> only
@@ -256,7 +257,7 @@ ezz nginx conflicts resolve example.com /path/to/old-certbot.conf --confirm`}</C
         with <code className={C}>not_legacy</code> — edit or delete that domain in Easy DevOps instead.
       </p>
 
-      <h2 id="config-mismatch" className="text-xl font-bold mt-10 mb-4 text-foreground">When the nginx file does not match settings</h2>
+      <h2 id="config-mismatch" className="text-xl font-bold mt-10 mb-4 text-foreground">When the nginx file does not match settings{" "}<VersionBadge kind="added" version="1.4.11" /></h2>
       <p className="text-muted text-sm leading-relaxed mb-4">
         Easy DevOps compares a managed domain config file with the config it would build from the
         stored domain settings. The status carries <code className={C}>matchesSettings</code>,{" "}
@@ -280,7 +281,7 @@ ezz domains rewrite example.com  # backup, write, nginx -t, reload`}</CodeBlock>
         or pass <code className={C}>--overwrite</code> (the manual version is backed up first).
       </p>
 
-      <h2 id="backslash-paths" className="text-xl font-bold mt-10 mb-4 text-foreground">Backslash certificate paths</h2>
+      <h2 id="backslash-paths" className="text-xl font-bold mt-10 mb-4 text-foreground">Backslash certificate paths{" "}<VersionBadge kind="added" version="1.4.11" /></h2>
       <p className="text-muted text-sm leading-relaxed mb-4">
         On Windows, nginx accepts forward slashes in certificate paths; backslashes are treated as
         escapes by nginx&apos;s config parser. Easy DevOps now computes the warning from the{" "}
@@ -303,7 +304,7 @@ ezz domains rewrite example.com  # backup, write, nginx -t, reload`}</CodeBlock>
           its config with forward slashes.</li>
       </ul>
 
-      <h2 id="access-denied" className="text-xl font-bold mt-10 mb-4 text-foreground">Access denied when reloading nginx (Windows Server)</h2>
+      <h2 id="access-denied" className="text-xl font-bold mt-10 mb-4 text-foreground">Access denied when reloading nginx (Windows Server){" "}<VersionBadge kind="added" version="1.4.11" /></h2>
       <p className="text-muted text-sm leading-relaxed mb-4">
         On Windows, nginx is signalled through a named kernel event. If nginx was started by your
         account from the Startup folder or as SYSTEM, the Easy DevOps service account cannot open
@@ -325,7 +326,7 @@ ezz domains rewrite example.com  # backup, write, nginx -t, reload`}</CodeBlock>
         deletes) and disables matching tasks/services after exporting their config.
       </p>
 
-      <h2 id="stages" className="text-xl font-bold mt-10 mb-4 text-foreground">Live stages</h2>
+      <h2 id="stages" className="text-xl font-bold mt-10 mb-4 text-foreground">Live stages{" "}<VersionBadge kind="added" version="1.4.0" />{" "}<VersionBadge kind="changed" version="1.4.11" /></h2>
       <p className="text-muted text-sm leading-relaxed mb-4">
         Issuing or renewing a certificate reports every stage as it happens, in the dashboard, the CLI and the Hub.
         They are the same nine stages everywhere, in order:
@@ -367,7 +368,7 @@ ezz domains rewrite example.com  # backup, write, nginx -t, reload`}</CodeBlock>
         with its cause and what to do next.
       </p>
 
-      <h2 id="automatic-renewal" className="text-xl font-bold mt-10 mb-4 text-foreground">Automatic Renewal</h2>
+      <h2 id="automatic-renewal" className="text-xl font-bold mt-10 mb-4 text-foreground">Automatic Renewal{" "}<VersionBadge kind="added" version="1.4.0" />{" "}<VersionBadge kind="changed" version="1.4.10" /></h2>
       <p className="text-muted text-sm leading-relaxed mb-4">The background service (<code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">ezz service install</code>) renews certificates on its own, so nothing has to be open. Without the service, the same job runs while the dashboard is open.</p>
       <ul className="list-disc pl-5 space-y-2 text-sm text-muted leading-relaxed mb-6">
         <li><strong className="text-foreground">HTTP-01 certificates are renewed 7 days before they expire by default.</strong> The window stays 7 days and can be set from 1 to 30 days in Settings, in the dashboard or the CLI; a stored value such as 10 is honoured. Renewal can also be switched off.</li>
@@ -379,7 +380,7 @@ ezz domains rewrite example.com  # backup, write, nginx -t, reload`}</CodeBlock>
         <li><strong className="text-foreground">A renewal succeeds only when the new certificate is actually served.</strong> The new files stay on disk even if nginx reload or the served-certificate check fails, and the next run retries. The job runs every 12 hours and once at every daemon start; a failed attempt is not retried sooner than <strong className="text-foreground">6 hours</strong> after the previous one, so a restart loop cannot burn Let&apos;s Encrypt&apos;s failed-validation budget.</li>
       </ul>
 
-      <h3 id="renewal-alerts" className="text-base font-bold mt-8 mb-3 text-foreground">Renewal alerts and failing renewals</h3>
+      <h3 id="renewal-alerts" className="text-base font-bold mt-8 mb-3 text-foreground">Renewal alerts and failing renewals{" "}<VersionBadge kind="added" version="1.4.10" /></h3>
       <ul className="list-disc pl-5 space-y-2 text-sm text-muted leading-relaxed mb-4">
         <li><strong className="text-foreground">Every failed automatic renewal notifies</strong> on the channels set for that domain&apos;s certificate-expiry event, and a successful renewal sends its own &quot;renewed&quot; notice.</li>
         <li><strong className="text-foreground">3 days or less left is urgent.</strong> The failure event carries <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">urgent: true</code> and <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">severity: &quot;danger&quot;</code>, and is sent on every run. Every other failed renewal also notifies on every run; the notification claim still stops duplicate sends within one run.</li>
@@ -387,7 +388,7 @@ ezz domains rewrite example.com  # backup, write, nginx -t, reload`}</CodeBlock>
         <li><strong className="text-foreground">Unused certificates are not failures.</strong> An automatic renewal run for a certificate no enabled domain or active nginx file uses skips it with <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">not used: SSL is off for this domain (or no file uses it)</code>, sends no failure alert and clears any earlier failure state for it. The dashboard and CLI show it as a note, not a failure.</li>
       </ul>
 
-      <h3 id="served-certificate" className="text-base font-bold mt-8 mb-3 text-foreground">Stored expiry versus the served certificate</h3>
+      <h3 id="served-certificate" className="text-base font-bold mt-8 mb-3 text-foreground">Stored expiry versus the served certificate{" "}<VersionBadge kind="added" version="1.4.10" />{" "}<VersionBadge kind="changed" version="1.4.11" /></h3>
       <p className="text-muted text-sm leading-relaxed mb-4">
         The stored expiry is the date inside the certificate file on disk. The <strong className="text-foreground">served certificate</strong> is
         what this server&apos;s own nginx presents right now on port 443 for that domain — a local TLS handshake with the
@@ -460,7 +461,7 @@ ezz domains rewrite example.com  # backup, write, nginx -t, reload`}</CodeBlock>
         </tbody>
       </table>
 
-      <h2 id="unmanaged" className="text-xl font-bold mt-10 mb-4 text-foreground">Unmanaged certificates and Take over</h2>
+      <h2 id="unmanaged" className="text-xl font-bold mt-10 mb-4 text-foreground">Unmanaged certificates and Take over{" "}<VersionBadge kind="added" version="1.4.11" /></h2>
       <p className="text-muted text-sm leading-relaxed mb-4">
         A certificate used by an active nginx file but stored outside <code className={C}>sslDir</code> —
         for example <code className={C}>C:/certbot/live/example.com/…</code> — is not managed by Easy
@@ -529,7 +530,7 @@ ezz ssl take-over C:/certbot/live/example.com/fullchain.pem --domain example.com
         </tbody>
       </table>
 
-      <h2 id="suggestion" className="text-xl font-bold mt-10 mb-4 text-foreground">Certificate suggestion</h2>
+      <h2 id="suggestion" className="text-xl font-bold mt-10 mb-4 text-foreground">Certificate suggestion{" "}<VersionBadge kind="added" version="1.4.0" /></h2>
       <p className="text-muted text-sm leading-relaxed mb-4">
         Adding a domain with SSL off does not make you retype a certificate path. The form asks the
         dashboard for a suggestion and shows the certificate it found, with the match it used:
@@ -563,7 +564,7 @@ ezz ssl take-over C:/certbot/live/example.com/fullchain.pem --domain example.com
         <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">GET /api/domains/:name/ssl-suggestion</code>.
       </p>
 
-      <h2 id="deletion" className="text-xl font-bold mt-10 mb-4 text-foreground">Deleting a certificate</h2>
+      <h2 id="deletion" className="text-xl font-bold mt-10 mb-4 text-foreground">Deleting a certificate{" "}<VersionBadge kind="added" version="1.4.0" />{" "}<VersionBadge kind="changed" version="1.4.10" /></h2>
       <p className="text-muted text-sm leading-relaxed mb-4">
         Easy DevOps deletes only the files it recorded for that certificate, never a folder it did not create or a
         file it does not recognise. Before deleting anything it writes a{" "}

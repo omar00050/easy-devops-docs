@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -16,6 +16,23 @@ if (typeof version !== "string" || !/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(v
 }
 
 console.log(`[docs] Offline build for package ${version}; outbound network access is blocked`);
+
+const sync = spawnSync(process.execPath, [path.join(scriptsDir, "sync-changelog.mjs")], {
+  cwd: docsRoot,
+  stdio: "inherit",
+});
+if (sync.error) {
+  console.error(
+    `[docs] Could not run the changelog sync before the offline build: ${sync.error.message}`,
+  );
+  process.exit(1);
+}
+if (sync.status !== 0) {
+  console.error(
+    `[docs] Changelog sync failed (exit ${sync.status ?? "unknown"}); aborting the offline build.`,
+  );
+  process.exit(sync.status && sync.status > 0 ? sync.status : 1);
+}
 
 const child = spawn(process.execPath, ["--import", guard, nextBin, "build"], {
   cwd: docsRoot,

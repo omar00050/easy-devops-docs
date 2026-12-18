@@ -26,6 +26,7 @@ const ROUTES: Array<{
   { path: "/docs/troubleshooting", priority: 0.7, changeFrequency: "monthly" },
   { path: "/docs/api", priority: 0.7, changeFrequency: "monthly" },
   { path: "/docs/configuration", priority: 0.7, changeFrequency: "monthly" },
+  { path: "/docs/changelog", priority: 0.7, changeFrequency: "monthly" },
   { path: "/docs/platform", priority: 0.6, changeFrequency: "monthly" },
   { path: "/docs/faq", priority: 0.6, changeFrequency: "monthly" },
 ];

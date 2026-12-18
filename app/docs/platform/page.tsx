@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import DocsPagination from "@/components/DocsPagination";
 import DocPage from "@/components/DocPage";
+import VersionBadge from "@/components/VersionBadge";
 
 export const metadata: Metadata = {
   title: "Platform Support",
@@ -75,7 +76,7 @@ export default function PlatformPage() {
           </div>
           <div className="p-4 bg-primary/[0.04] rounded-lg">
             <code className="font-mono text-xs text-primary font-semibold">Windows</code>
-            <p className="text-muted mt-1">Runs <code className={C}>nginx.exe</code> directly, with process management through PowerShell / <code className={C}>tasklist</code> and <code className={C}>taskkill</code>. No elevation is required for everyday use. On Windows Server, Settings → Service can turn on <code className={C}>nginxManagedByService</code> and <code className={C}>nginxStartWithService</code>; the service then controls nginx (dashboard/CLI/Hub requests go through the operator helper pipe).</p>
+            <p className="text-muted mt-1">Runs <code className={C}>nginx.exe</code> directly, with process management through PowerShell / <code className={C}>tasklist</code> and <code className={C}>taskkill</code>. No elevation is required for everyday use. On Windows Server, Settings → Service can turn on <code className={C}>nginxManagedByService</code> and <code className={C}>nginxStartWithService</code>; the service then controls nginx (dashboard/CLI/Hub requests go through the operator helper pipe).{" "}<VersionBadge kind="added" version="1.4.11" /></p>
           </div>
         </div>
       </div>
@@ -84,7 +85,7 @@ export default function PlatformPage() {
         <h3 className="font-bold text-foreground mb-3">Windows: two service modes, only one needs Administrator</h3>
         <ul className="space-y-2 text-muted list-disc list-inside">
           <li><strong className="text-foreground">Personal</strong> — a launcher in the Startup folder. Starts at logon and needs <strong className="text-foreground">no administrator rights at all</strong>. This is the default on Windows client editions.</li>
-          <li><strong className="text-foreground">Server</strong> — a real Windows Service (WinSW) running as <code className={C}>NT SERVICE\EasyDevOps</code>, starting at boot. It needs <strong className="text-foreground">one Administrator/UAC consent</strong>, because it writes under <code className={C}>C:\ProgramData</code>, registers a service and sets ACLs. No password is ever asked for: Windows manages the virtual account. The installer re-launches only the service step elevated.</li>
+          <li><strong className="text-foreground">Server</strong> — a real Windows Service (WinSW) running as <code className={C}>NT SERVICE\EasyDevOps</code>, starting at boot. It needs <strong className="text-foreground">one Administrator/UAC consent</strong>, because it writes under <code className={C}>C:\ProgramData</code>, registers a service and sets ACLs. No password is ever asked for: Windows manages the virtual account. The installer re-launches only the service step elevated.{" "}<VersionBadge kind="added" version="1.4.0" /></li>
         </ul>
         <p className="text-muted mt-3 text-xs">Server mode is the default on a Windows Server edition. Administrator rights on Windows Server are also needed for updating on Windows Server, installing the optional operator helper (<code className={C}>ezz operator install</code>), and fixing nginx ownership (<code className={C}>ezz nginx owner-fix</code>).</p>
       </div>

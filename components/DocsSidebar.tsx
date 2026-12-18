@@ -13,7 +13,6 @@ import {
   X,
   ExternalLink,
 } from "lucide-react";
-import { useLatestVersion } from "@/lib/useLatestVersion";
 
 interface NavItem {
   title: string;
@@ -68,6 +67,7 @@ const groups: NavGroup[] = [
       { title: "Dashboard API", href: "/docs/api" },
       { title: "Configuration", href: "/docs/configuration" },
       { title: "Platform Support", href: "/docs/platform" },
+      { title: "Changelog", href: "/docs/changelog" },
     ],
   },
   {
@@ -93,13 +93,14 @@ function GitHubIcon({ className }: { className?: string }) {
 export default function DocsSidebar({
   mobileOpen = false,
   onClose,
+  latestVersion,
 }: {
   mobileOpen?: boolean;
   onClose?: () => void;
+  latestVersion: string;
 }) {
   const pathname = usePathname();
   const activeKey = getPageKey(pathname);
-  const version = useLatestVersion();
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(
     Object.fromEntries(groups.map((group) => [group.label, true]))
   );
@@ -129,18 +130,22 @@ export default function DocsSidebar({
         )}
       </div>
 
-      {/* Version header */}
+      {/* Latest version header */}
       <div className="shrink-0 px-5 pb-4 pt-5">
         <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted">Documentation</div>
-        <div className="mt-2 flex items-center gap-2">
-          <span
-            className="rounded border border-primary/25 bg-primary/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-primary"
-            title={version ? `Easy DevOps ${version} — the latest published release` : "Reading the latest published release…"}
-          >
-            {version ? `v${version}` : "v…"}
-          </span>
-          <span className="text-[11px] text-muted">CLI · Dashboard · Hub</span>
-        </div>
+        <Link
+          href="/docs/changelog"
+          className="mt-2 inline-block font-mono text-[13px] font-semibold text-primary hover:underline"
+        >
+          Docs for Easy DevOps {latestVersion}
+        </Link>
+        <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
+          On an older version? Run{" "}
+          <code className="rounded border border-border bg-background/60 px-1 py-0.5 font-mono text-[10px] text-foreground">
+            ezz update
+          </code>
+          .
+        </p>
       </div>
 
       {/* Navigation */}

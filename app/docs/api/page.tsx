@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import DocsPagination from "@/components/DocsPagination";
 import CodeBlock from "@/components/CodeBlock";
 import DocPage from "@/components/DocPage";
+import VersionBadge from "@/components/VersionBadge";
 
 export const metadata: Metadata = {
   title: "Dashboard API",
@@ -50,7 +51,7 @@ export default function APIPage() {
         </p>
       </div>
 
-      <h2 id="transport" className="text-xl font-bold mt-10 mb-4 text-foreground">Transport rules</h2>
+      <h2 id="transport" className="text-xl font-bold mt-10 mb-4 text-foreground">Transport rules{" "}<VersionBadge kind="added" version="1.4.0" /></h2>
       <p className="text-sm text-muted leading-relaxed mb-4">
         Three checks run on <strong className="text-foreground">every</strong>{" "}
         <code className={C}>/api</code> request, before authentication, in both auth modes. They are
@@ -88,7 +89,7 @@ export default function APIPage() {
         <code className={C}>{`{ error, reason, detail }`}</code>.
       </p>
 
-      <h2 id="authentication" className="text-xl font-bold mt-10 mb-4 text-foreground">Authentication and the session cookie</h2>
+      <h2 id="authentication" className="text-xl font-bold mt-10 mb-4 text-foreground">Authentication and the session cookie{" "}<VersionBadge kind="changed" version="1.4.0" /></h2>
       <p className="text-sm text-muted leading-relaxed mb-4">
         <code className={C}>dashboardAuth</code> is either <code className={C}>password</code> (the
         default) or <code className={C}>none</code>. In <strong className="text-foreground">password</strong>{" "}

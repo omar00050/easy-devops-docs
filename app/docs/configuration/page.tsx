@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import DocsPagination from "@/components/DocsPagination";
 import DocPage from "@/components/DocPage";
 import CodeBlock from "@/components/CodeBlock";
+import VersionBadge from "@/components/VersionBadge";
 
 export const metadata: Metadata = {
   title: "Configuration",
@@ -62,13 +63,13 @@ export default function ConfigurationPage() {
             <td className="py-3 px-4 text-muted">Dashboard HTTP port. Takes effect on restart.</td>
           </tr>
           <tr className="bg-primary/[0.015] hover:bg-primary/[0.03] transition-colors">
-            <td className="py-3 px-4"><code className={C}>dashboardAuth</code></td>
+            <td className="py-3 px-4"><code className={C}>dashboardAuth</code>{" "}<VersionBadge kind="added" version="1.4.0" /></td>
             <td className="py-3 px-4 text-foreground font-mono text-xs">password</td>
             <td className="py-3 px-4 text-foreground font-mono text-xs">password</td>
             <td className="py-3 px-4 text-muted"><code className={C}>password</code> or <code className={C}>none</code>. <code className={C}>none</code> is honoured only while the bind address is loopback.</td>
           </tr>
           <tr className="hover:bg-primary/[0.03] transition-colors">
-            <td className="py-3 px-4"><code className={C}>dashboardBindAddress</code></td>
+            <td className="py-3 px-4"><code className={C}>dashboardBindAddress</code>{" "}<VersionBadge kind="changed" version="1.4.5" /></td>
             <td className="py-3 px-4 text-foreground font-mono text-xs">127.0.0.1</td>
             <td className="py-3 px-4 text-foreground font-mono text-xs">127.0.0.1</td>
             <td className="py-3 px-4 text-muted">The dashboard listener is loopback-only. This compatibility field is normalized to <code className={C}>127.0.0.1</code>. Remote access uses a local HTTPS reverse proxy or authenticated tunnel.</td>
@@ -80,7 +81,7 @@ export default function ConfigurationPage() {
             <td className="py-3 px-4 text-muted">The scrypt hash of the dashboard password. There is no default password: it is set on the first-run screen, or later in the dashboard under Settings → Access and authentication (CLI: Settings → Dashboard Auth). The older plain-text <code className={C}>dashboardPassword</code> field is still read, and is migrated to a hash and cleared on the next successful login.</td>
           </tr>
           <tr className="hover:bg-primary/[0.03] transition-colors">
-            <td className="py-3 px-4"><code className={C}>dashboardUi</code></td>
+            <td className="py-3 px-4"><code className={C}>dashboardUi</code>{" "}<VersionBadge kind="changed" version="1.4.0" /></td>
             <td className="py-3 px-4 text-foreground font-mono text-xs">new</td>
             <td className="py-3 px-4 text-foreground font-mono text-xs">new</td>
             <td className="py-3 px-4 text-muted">The React dashboard in <code className={C}>dist/ui</code>, or <code className={C}>classic</code> for the older EJS page. <code className={C}>--classic-ui</code> overrides it for one run.</td>
@@ -134,31 +135,31 @@ export default function ConfigurationPage() {
             <td className="py-3 px-4 text-muted">Days before expiry at which a certificate is renewed (1–30)</td>
           </tr>
           <tr className="bg-primary/[0.015] hover:bg-primary/[0.03] transition-colors">
-            <td className="py-3 px-4"><code className={C}>deployHook</code></td>
+            <td className="py-3 px-4"><code className={C}>deployHook</code>{" "}<VersionBadge kind="added" version="1.4.0" /></td>
             <td className="py-3 px-4 text-muted">off</td>
             <td className="py-3 px-4 text-muted">off</td>
             <td className="py-3 px-4 text-muted">The listener CI calls to trigger a deployment: enabled, port (6445), bind (loopback unless set to <code className={C}>0.0.0.0</code>), domain</td>
           </tr>
           <tr className="hover:bg-primary/[0.03] transition-colors">
-            <td className="py-3 px-4"><code className={C}>deployDir</code></td>
+            <td className="py-3 px-4"><code className={C}>deployDir</code>{" "}<VersionBadge kind="added" version="1.4.0" /></td>
             <td className="py-3 px-4 text-muted">&lt;data dir&gt;/ez_deploys</td>
             <td className="py-3 px-4 text-muted">&lt;data dir&gt;{'\\'}ez_deploys</td>
             <td className="py-3 px-4 text-muted">Folder new deployed apps are created in. <code className={C}>null</code> means the default. Changing it never moves an existing app.</td>
           </tr>
           <tr className="bg-primary/[0.015] hover:bg-primary/[0.03] transition-colors">
-            <td className="py-3 px-4"><code className={C}>rejectUnknownDomains</code></td>
+            <td className="py-3 px-4"><code className={C}>rejectUnknownDomains</code>{" "}<VersionBadge kind="added" version="1.4.10" />{" "}<VersionBadge kind="changed" version="1.4.11" /></td>
             <td className="py-3 px-4 text-foreground font-mono text-xs">true (new install)</td>
             <td className="py-3 px-4 text-foreground font-mono text-xs">true (new install)</td>
             <td className="py-3 px-4 text-muted">Reject requests whose host name is not a configured domain. An existing server is migrated once to <code className={C}>false</code> with a recommendation notice; it is never turned on automatically there. See <a href="#reject-unknown" className="text-primary hover:underline">Reject unknown domains</a>.</td>
           </tr>
           <tr className="hover:bg-primary/[0.03] transition-colors">
-            <td className="py-3 px-4"><code className={C}>nginxManagedByService</code></td>
+            <td className="py-3 px-4"><code className={C}>nginxManagedByService</code>{" "}<VersionBadge kind="added" version="1.4.11" /></td>
             <td className="py-3 px-4 text-muted">false</td>
             <td className="py-3 px-4 text-muted">false</td>
             <td className="py-3 px-4 text-muted">Windows Server only. Let the Easy DevOps service account start, stop, restart, reload and test nginx; dashboard, CLI and Hub requests go through the operator helper pipe. Off by default; Linux and Windows Personal are unchanged.</td>
           </tr>
           <tr className="bg-primary/[0.015] hover:bg-primary/[0.03] transition-colors">
-            <td className="py-3 px-4"><code className={C}>nginxStartWithService</code></td>
+            <td className="py-3 px-4"><code className={C}>nginxStartWithService</code>{" "}<VersionBadge kind="added" version="1.4.11" /></td>
             <td className="py-3 px-4 text-muted">false</td>
             <td className="py-3 px-4 text-muted">false</td>
             <td className="py-3 px-4 text-muted">Windows Server only; effective only while <code className={C}>nginxManagedByService</code> is on. Start nginx as the service when the daemon starts (for example at boot) and nginx is not running.</td>
@@ -166,7 +167,7 @@ export default function ConfigurationPage() {
         </tbody>
       </table>
 
-      <h2 id="first-run" className="text-xl font-bold mt-10 mb-4 text-foreground">First run: no default password</h2>
+      <h2 id="first-run" className="text-xl font-bold mt-10 mb-4 text-foreground">First run: no default password{" "}<VersionBadge kind="added" version="1.4.0" /></h2>
       <p className="text-sm text-muted leading-relaxed mb-4">
         A fresh dashboard has <strong className="text-foreground">no password at all</strong> — there is
         no built-in account and no default credential. The first visit shows a setup screen. Setting a
@@ -189,7 +190,7 @@ export default function ConfigurationPage() {
         <code className={C}>effectiveAuthMode()</code> falls back to requiring a password.
       </p>
 
-      <h2 id="listen-address" className="text-xl font-bold mt-10 mb-4 text-foreground">Listen address</h2>
+      <h2 id="listen-address" className="text-xl font-bold mt-10 mb-4 text-foreground">Listen address{" "}<VersionBadge kind="changed" version="1.4.5" /></h2>
       <p className="text-sm text-muted leading-relaxed mb-4">
         The dashboard process always listens on <code className={C}>127.0.0.1</code>. A remote
         operator reaches it through an HTTPS reverse proxy or authenticated tunnel running on the
@@ -202,10 +203,10 @@ export default function ConfigurationPage() {
         <li>No-password mode is offered only for a direct local request with no forwarding headers. A request through a local HTTPS proxy or tunnel requires a session.</li>
         <li>Installs that previously stored a public bind are migrated to loopback. A legacy passwordless choice on a public bind is changed to require a password.</li>
         <li>A trusted proxy qualifies only when its TCP connection reaches the dashboard from loopback, forwarding declares HTTPS and a single forwarded host, and the request has a same-origin HTTPS <code className={C}>Origin</code>.</li>
-        <li>The dashboard checks <code className={C}>Host</code>, <code className={C}>Origin</code>, forwarding headers and <code className={C}>X-EZ-Request</code> in both auth modes — see <a href="/docs/api#transport" className="text-primary hover:underline">the API transport rules</a>.</li>
+        <li>The dashboard checks <code className={C}>Host</code>, <code className={C}>Origin</code>, forwarding headers and <code className={C}>X-EZ-Request</code> in both auth modes — see <a href="/docs/api#transport" className="text-primary hover:underline">the API transport rules</a>.{" "}<VersionBadge kind="added" version="1.4.0" /></li>
       </ul>
 
-      <h2 id="reject-unknown" className="text-xl font-bold mt-10 mb-4 text-foreground">Reject unknown domains</h2>
+      <h2 id="reject-unknown" className="text-xl font-bold mt-10 mb-4 text-foreground">Reject unknown domains{" "}<VersionBadge kind="added" version="1.4.10" />{" "}<VersionBadge kind="changed" version="1.4.11" /></h2>
       <p className="text-sm text-muted leading-relaxed mb-4">
         This option writes one generated catch-all config,{" "}
         <code className={C}>00-easy-devops-catchall.conf</code>, and makes it the default server on
@@ -260,7 +261,7 @@ ezz nginx reject-unknown on
 # back up and disable the distribution default site, then turn it on
 ezz nginx reject-unknown on --disable-distro-default`}</CodeBlock>
 
-      <h2 id="nginx-apply" className="text-xl font-bold mt-10 mb-4 text-foreground">Every nginx change is applied automatically</h2>
+      <h2 id="nginx-apply" className="text-xl font-bold mt-10 mb-4 text-foreground">Every nginx change is applied automatically{" "}<VersionBadge kind="added" version="1.4.11" /></h2>
       <p className="text-sm text-muted leading-relaxed mb-4">
         Every Easy DevOps write of nginx files — domain add/edit/delete/enable/disable, rewrite from
         settings, challenge-location fix, catch-all on/off, config editor save, config backup
@@ -317,7 +318,7 @@ ezz nginx reject-unknown on --disable-distro-default`}</CodeBlock>
         Any successful reload clears it.
       </p>
 
-      <h2 id="config-editor" className="text-xl font-bold mt-10 mb-4 text-foreground">Nginx config editor safety</h2>
+      <h2 id="config-editor" className="text-xl font-bold mt-10 mb-4 text-foreground">Nginx config editor safety{" "}<VersionBadge kind="added" version="1.4.10" /></h2>
       <p className="text-sm text-muted leading-relaxed mb-4">
         The raw config editor lives under <strong className="text-foreground">Nginx → Advanced</strong>{" "}
         with a warning: it edits the real nginx files. Every save through it is guarded:
@@ -366,6 +367,7 @@ ezz nginx reject-unknown on --disable-distro-default`}</CodeBlock>
       </p>
       <p className="text-sm text-muted leading-relaxed mb-4">
         <strong className="text-foreground">Certificate paths are stored with forward slashes.</strong>{" "}
+        <VersionBadge kind="added" version="1.4.11" />{" "}
         On Windows, <code className={C}>ssl.certPath</code> and <code className={C}>ssl.keyPath</code>{" "}
         are normalised to forward slashes on every domain create or update (dashboard, CLI and Hub)
         and existing stored settings are normalised on update and <code className={C}>ezz service repair</code>{" "}
@@ -398,7 +400,7 @@ ezz nginx reject-unknown on --disable-distro-default`}</CodeBlock>
             <td className="py-3 px-4 text-muted">Dashboard port, auth mode, bind address, UI choice, password hash, nginxDir, sslDir, ACME email, renewal settings, deploy folder</td>
           </tr>
           <tr className="bg-primary/[0.015] hover:bg-primary/[0.03] transition-colors">
-            <td className="py-3 px-4"><code className={C}>setup-code</code></td>
+            <td className="py-3 px-4"><code className={C}>setup-code</code>{" "}<VersionBadge kind="added" version="1.4.0" /></td>
             <td className="py-3 px-4 text-muted">Hash and counters for the outstanding first-run code. Never the code itself.</td>
           </tr>
           <tr className="hover:bg-primary/[0.03] transition-colors">
@@ -420,7 +422,7 @@ ezz nginx reject-unknown on --disable-distro-default`}</CodeBlock>
         </tbody>
       </table>
 
-      <h2 id="linux-permissions" className="text-xl font-bold mt-10 mb-4 text-foreground">Linux permissions</h2>
+      <h2 id="linux-permissions" className="text-xl font-bold mt-10 mb-4 text-foreground">Linux permissions{" "}<VersionBadge kind="changed" version="1.4.5" /></h2>
       <p className="text-muted text-sm leading-relaxed mb-4">
         On Linux, nginx service control runs as{" "}
         <code className={C}>sudo -n /usr/bin/systemctl … nginx</code>. That works only after a one-time

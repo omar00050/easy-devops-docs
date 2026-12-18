@@ -375,6 +375,13 @@ export const docsIndex: DocsIndexEntry[] = [
     headings: [],
   },
   {
+    title: "Changelog",
+    href: "/docs/changelog",
+    section: "Reference",
+    description: "Every Easy DevOps release, newest first, rendered from CHANGELOG.md — version anchors, upgrading notes, and what changed in each release.",
+    headings: [],
+  },
+  {
     title: "FAQ & Troubleshooting",
     href: "/docs/faq",
     section: "Help",

@@ -4,6 +4,7 @@ import DocsPagination from "@/components/DocsPagination";
 import CodeBlock from "@/components/CodeBlock";
 import DocPage from "@/components/DocPage";
 import SystemMap from "@/components/SystemMap";
+import VersionBadge from "@/components/VersionBadge";
 
 export const metadata: Metadata = {
   title: "Overview",
@@ -97,7 +98,7 @@ export default async function OverviewPage() {
         <div className="bg-surface border border-border rounded-xl p-6 relative overflow-hidden">
           <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-primary/30 to-transparent" />
           <div className="text-2xl mb-3">📊</div>
-          <h3 className="text-sm font-bold mb-2">Web Dashboard</h3>
+          <h3 className="text-sm font-bold mb-2">Web Dashboard{" "}<VersionBadge kind="changed" version="1.4.0" /></h3>
           <p className="text-xs text-muted leading-relaxed">React 19 interface with dark/light themes, Socket.io real-time updates, and configurable accent colors.</p>
         </div>
         <div className="bg-surface border border-border rounded-xl p-6 relative overflow-hidden">
@@ -109,7 +110,7 @@ export default async function OverviewPage() {
         <div className="bg-surface border border-border rounded-xl p-6 relative overflow-hidden">
           <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-primary/30 to-transparent" />
           <div className="text-2xl mb-3">🚀</div>
-          <h3 className="text-sm font-bold mb-2">Git Deployments</h3>
+          <h3 className="text-sm font-bold mb-2">Git Deployments{" "}<VersionBadge kind="added" version="1.4.0" /></h3>
           <p className="text-xs text-muted leading-relaxed">Deploy from a git repository: build a fresh release, health-check it, swap PM2, and roll back to a previous release in one click.</p>
         </div>
       </div>

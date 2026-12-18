@@ -3,6 +3,7 @@ import DocsPagination from "@/components/DocsPagination";
 import DocPage from "@/components/DocPage";
 import SecurityUpdateNotice from "@/components/SecurityUpdateNotice";
 import CodeBlock from "@/components/CodeBlock";
+import VersionBadge from "@/components/VersionBadge";
 
 export const metadata: Metadata = {
   title: "Troubleshooting",
@@ -2311,7 +2312,7 @@ ezz service uninstall   # keeps the data by default; nginx and sites untouched`}
         <li><strong className="text-foreground">Reinstall</strong> — <code className={C}>ezz service install</code> is safe to repeat; it re-registers the service.</li>
         <li><strong className="text-foreground">Stop, start, restart</strong> — <code className={C}>ezz service stop|start|restart</code>, or services.msc, or <code className={C}>sc.exe stop EasyDevOps</code> and <code className={C}>sc.exe start EasyDevOps</code>. On Linux, <code className={C}>sudo systemctl restart easy-devops</code>.</li>
         <li><strong className="text-foreground">Repair</strong> — <code className={C}>ezz service repair</code> after changing nginx or SSL paths, or after an update.</li>
-        <li><strong className="text-foreground">Recover</strong> — <code className={C}>ezz service recover</code> after a 1.4.4–1.4.6 upgrade, or whenever the files under <code className={C}>bin</code> or <code className={C}>runtime</code> are unreadable. Windows Server mode only on Windows; Linux uses sudo.</li>
+        <li><strong className="text-foreground">Recover</strong> — <code className={C}>ezz service recover</code>{" "}<VersionBadge kind="added" version="1.4.7" /> after a 1.4.4–1.4.6 upgrade, or whenever the files under <code className={C}>bin</code> or <code className={C}>runtime</code> are unreadable. Windows Server mode only on Windows; Linux uses sudo.</li>
         <li><strong className="text-foreground">Uninstall</strong> — <code className={C}>ezz service uninstall</code> asks whether to keep the data in <code className={C}>C:\ProgramData\easy-devops</code> (the default) or move it back to <code className={C}>%APPDATA%</code>. nginx and your sites are never touched.</li>
       </ul>
 
