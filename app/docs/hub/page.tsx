@@ -193,8 +193,9 @@ ezops://ez.hub.devxor.team|a1b2c3d4-...|<shown-once>
           <strong className="text-foreground">On Windows Server in Server mode the Hub shows</strong>{" "}
           <em>&quot;PM2 is not visible to the Easy DevOps service&quot;</em>, with the fix the agent sends — usually
           managing those apps on the server as the user who runs PM2, or running{" "}
-          <code className={C}>ezz service repair</code> as that user so the message can name the account. Process
-          actions and deploys from the Hub are refused there, before anything runs. The{" "}
+          <code className={C}>ezz service repair</code> as that user so the message can name the account. Without
+          the opt-in operator helper, process actions and deploys from the Hub are refused there, before anything
+          runs; with the helper installed and usable they work through it. The{" "}
           <a href="/docs/pm2-windows-server" className="text-primary hover:underline">
             PM2 on Windows Server
           </a>{" "}
@@ -300,8 +301,10 @@ ezops://ez.hub.devxor.team|a1b2c3d4-...|<shown-once>
         <li>Easy DevOps&apos; own background service is not a PM2 app and is never in that list.</li>
         <li>
           On a Windows Server in Server mode the service account and the owner of PM2 are different
-          accounts, so process actions and Hub deploys are refused with the reason and the account
-          named; the{" "}
+          accounts, so without the opt-in operator helper process actions and Hub deploys are refused
+          with the reason and the account named (the fix names <code className={C}>ezz operator install</code>).
+          With the helper installed and usable, process actions and app-scoped process control work
+          through it. The{" "}
           <a href="/docs/pm2-windows-server" className="text-primary hover:underline">
             PM2 on Windows Server
           </a>{" "}
@@ -462,12 +465,17 @@ ezops://ez.hub.devxor.team|a1b2c3d4-...|<shown-once>
         again.
       </p>
       <p className="text-sm text-muted leading-relaxed mb-4">
-        <strong className="text-foreground">Cloudflare and older agents.</strong> The Hub requires Easy DevOps 1.4.11 or
-        later on the server (it shows &quot;Needs Easy DevOps 1.4.11 or later on this server.&quot; otherwise); on an
-        Easy DevOps server older than 1.4.11, turning it on from the Hub is not offered. On older agents, adding a new
-        domain behind Cloudflare may fail with HTTP 520 until the domain is saved, because the catch-all closes the
-        Let&apos;s Encrypt challenge path. From 1.4.11 the catch-all keeps the Let&apos;s Encrypt challenge path (<code className={C}>/.well-known/acme-challenge/</code>)
-        open, so new domains behind Cloudflare can still be added and get certificates.
+        <strong className="text-foreground">Capability and older agents.</strong> The Hub&apos;s
+        &quot;Reject unknown domains&quot; control needs Easy DevOps 1.4.11 or later on the server:
+        the agent reports <code className={C}>capabilities: {"{"} manage: true, challengePath {"}"}</code>{" "}
+        in <code className={C}>nginx:status</code>, and the Hub side already handles that check —
+        without the capability it shows &quot;Needs Easy DevOps 1.4.11 or later on this server.&quot;
+        and leaves the control disabled. The same release adds <code className={C}>output</code>,{" "}
+        <code className={C}>reloaded</code> and <code className={C}>restored</code> to the result and
+        an optional <code className={C}>expectedEnabled</code> check (a mismatch refuses with{" "}
+        <code className={C}>state_changed</code> and the current state); old Hubs ignore the new
+        fields. The catch-all keeps <code className={C}>/.well-known/acme-challenge/</code> open on
+        ports 80 and 443, so a new domain behind Cloudflare can be added and get its certificate.
       </p>
       <p className="text-sm text-muted leading-relaxed mb-10">
         Changing it needs the Hub key <code className={C}>nginx.config.edit</code> (<strong className="text-foreground">Nginx › Edit configuration files</strong> — the

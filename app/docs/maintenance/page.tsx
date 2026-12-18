@@ -51,9 +51,34 @@ export default function MaintenancePage() {
       <ul className="list-disc pl-5 space-y-2 text-sm text-muted leading-relaxed mb-6">
         <li><strong className="text-foreground">Settings → Update</strong> in the dashboard runs the same flow. The HTTP request only records the run and starts a detached worker; that worker stops the dashboard, installs the new version (rolling back if the new one will not start), starts the dashboard again on the same port, and writes every phase to <code className={C}>update-status.json</code> in the data directory. The page reads it back and shows the result, including the last lines of <code className={C}>logs/update.log</code>.</li>
         <li>Phases are <code className={C}>starting</code>, <code className={C}>stopping</code>, <code className={C}>updating</code>, <code className={C}>restarting</code>, then <code className={C}>done</code> or <code className={C}>failed</code>. A worker that disappears leaves the run as <code className={C}>interrupted</code> (no heartbeat for 45 seconds), never as still running.</li>
+        <li>
+          <strong className="text-foreground">On Windows the npm step runs in a detached update worker.</strong>{" "}
+          The caller stops the service, writes a handoff record to <code className={C}>update-status.json</code>{" "}
+          and starts the worker, then exits so the package folder is free. The worker waits for the caller
+          (up to 60 seconds), runs <code className={C}>npm install -g easy-devops@&lt;version&gt;</code> in a
+          neutral working directory, completes the post-update step, service restart and verification,
+          appends to <code className={C}>&lt;dataDir&gt;/logs/update.log</code>, and restarts the dashboard
+          when the run asked for it. The next <code className={C}>ezz</code> start prints a one-time summary
+          of the finished CLI update (from → to, ok/failed, reason, log path). If the worker cannot start or
+          fails before npm, the update falls back to the in-process path. Before npm runs, processes holding
+          the package folder (the PM2 God Daemon, a lingering <code className={C}>ezz</code>/dashboard) are
+          logged with their fix and never killed; a failed EBUSY step says{" "}
+          <code className={C}>Nothing changed: easy-devops@&lt;from&gt; is intact.</code> and gives manual
+          steps — see{" "}
+          <a href="/docs/troubleshooting#updating-windows-ebusy" className="text-primary hover:underline">
+            Updating on Windows fails with EBUSY
+          </a>
+          .
+        </li>
+        <li>
+          <strong className="text-foreground">After the new package starts</strong>, the post-update step
+          refreshes the Windows Server runtime copy and service definition, refreshes the operator helper
+          only if it was already installed, runs the once-per-package-version managed nginx config upgrade
+          (including an existing catch-all), and normalises stored certificate paths to forward slashes.
+        </li>
         <li>The CLI menu&apos;s <strong className="text-foreground">Check for Updates</strong> and <code className={C}>ezz update</code> run the same check and install.</li>
         <li>Node itself is updated separately with <code className={C}>ezz runtime update</code> — see <a href="/docs/service#runtime">the pinned runtime</a>.</li>
-        <li>An interrupted update is recoverable with <code className={C}>ezz service repair</code>; data is never part of the transaction.</li>
+        <li>An interrupted update is recoverable with <code className={C}>ezz service repair</code>; data is never part of the transaction. On Windows Server, run repair from an Administrator PowerShell when status asks for it.</li>
       </ul>
       <p className="text-sm text-muted leading-relaxed mb-10">
         The Hub cannot run an update: the update stops and replaces the process that would have

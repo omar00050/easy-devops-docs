@@ -8,8 +8,8 @@ import DocPage from "@/components/DocPage";
 export const metadata: Metadata = {
   title: "Command Reference",
   description:
-    "The real Easy DevOps CLI map: main menu, Nginx, SSL, domain and Node.js sub-menus, service and runtime commands, settings, and every global flag.",
-  keywords: ["easy-devops commands", "DevOps CLI reference", "Nginx CLI commands", "SSL CLI commands", "domain manager CLI"],
+    "The real Easy DevOps CLI map: main menu, Nginx, SSL, domain and Node.js sub-menus, service, operator helper, Windows Server features and runtime commands, settings, and every global flag.",
+  keywords: ["easy-devops commands", "DevOps CLI reference", "Nginx CLI commands", "SSL CLI commands", "domain manager CLI", "ezz operator", "ezz operator install --dry-run", "ezz server status", "ezz server enable-all", "ezz server enable-all --undo", "ezz nginx owner-fix", "ezz ssl unmanaged", "ezz domains rewrite"],
   alternates: { canonical: "/docs/commands" },
   openGraph: {
     type: "article",
@@ -53,6 +53,9 @@ const groups: CmdGroup[] = [
       { name: "service logs", description: "Print recent service output and error log lines." },
       { name: "service repair", description: "Rewrite the service definition, re-pin the runtime and restart it after an interrupted update." },
       { name: "service uninstall", description: "Remove the service definition. Data and certificates are kept." },
+      { name: "operator status|install [--dry-run]|start|stop|restart|logs|uninstall", description: "Windows Server optional operator helper. --dry-run validates and prints the task definition, account and launch target without registering anything (Windows Server only). Status, logs and --dry-run need no elevation; install/start/stop/restart/uninstall need an Administrator PowerShell. Logs takes --lines N; all accept --json." },
+      { name: "server status", description: "Windows Server only: print each optional feature on/off (operator helper, nginx managed by the service, Start nginx with the service, nginx owner, nginx Startup entries) and whether all are on. On Linux and Windows Personal it says the features are not needed and changes nothing. Accepts --json." },
+      { name: "server enable-all [--undo] [--confirm]", description: "Windows Server only: enable the operator helper, both service-owned nginx settings, the nginx owner fix (sites down a few seconds) and move nginx Startup entries into the backup folder. Shows a summary and asks to confirm (--confirm for scripts; --yes never confirms). Runs independent steps and prints ok / skipped / failed + fix per step. --undo restores the 1.4.11 state; needs an Administrator PowerShell. Accepts --json." },
       { name: "runtime status", description: "Show the pinned Node runtime and the Node versions available from the live lookup." },
       { name: "runtime update", description: "Move the service to a newer Node, with rollback if it fails." },
       { name: "daemon", description: "Run the background worker in the foreground for debugging. No web port is opened." },
@@ -74,7 +77,10 @@ const groups: CmdGroup[] = [
       { name: "--classic-ui", description: "Serve the old EJS dashboard instead of the React one, for one run. Temporary fallback." },
       { name: "--purge", description: "With uninstall: remove the service, the pinned runtime and the data directory, after exporting a backup." },
       { name: "--days N", description: "With cleanup: treat logs older than N days as reclaimable (default 14)." },
-      { name: "--yes", description: "Answer confirmations yes. For scripts; uninstall --purge still prints what it will do. Never confirms stopping nginx (--allow-stop) or disabling a distribution default site (--disable-distro-default)." },
+      { name: "--yes", description: "Answer confirmations yes. For scripts; uninstall --purge still prints what it will do. Never confirms stopping nginx (--allow-stop), disabling a distribution default site (--disable-distro-default), or nginx owner-fix, startup-cleanup, conflicts resolve, ssl take-over and server enable-all (including --undo) (--confirm)." },
+      { name: "--confirm", description: "Confirm nginx owner-fix, nginx startup-cleanup, nginx conflicts resolve, ssl take-over or server enable-all (with or without --undo) instead of being asked. Never implied by --yes." },
+      { name: "--undo", description: "With server enable-all: undo every Windows Server feature and restore the 1.4.11 state (moved Startup entries, nginx handed back, settings off, helper uninstalled; PM2 apps, nginx config and certificates untouched). Shows a summary and asks for confirmation; --confirm for scripts (--yes never confirms)." },
+      { name: "--dry-run", description: "With operator install: validate and print the operator helper task definition, account and launch target without creating, registering or changing anything. Needs no elevation and is Windows Server only." },
       { name: "--json", description: "Print one JSON document and nothing else; exit 0 or 1." },
       { name: "--allow-stop", description: "With ssl issue|renew: allow a brief nginx stop for the standalone ACME challenge. Never implied by --yes." },
       { name: "--all", description: "With ssl renew: renew every certificate expiring within 30 days." },
@@ -88,17 +94,19 @@ const groups: CmdGroup[] = [
     ],
   },
   {
-    title: "Scripted Commands (1.4.10)",
+    title: "Scripted Commands",
     commands: [
-      { name: "domains list", description: "List domains (--json for scripts). Actions: list, add, edit <name>, enable <name>, disable <name>, delete <name>." },
-      { name: "ssl list", description: "List certificates, expiry, served certificate and failing renewals. Actions: list, issue <domain>, renew <domain>, renew --all, delete <domain>." },
-      { name: "nginx reject-unknown on|off", description: "Control nginx and the unknown-domain catch-all. Actions: status, start, stop, reload, test, reject-unknown, config backups <file>, config restore <file> <id>." },
+      { name: "domains list", description: "List domains (--json for scripts). Actions: list, add, edit <name>, enable <name>, disable <name>, delete <name>, rewrite <name> (rewrite the nginx file from stored settings; --overwrite for a hand-edited file)." },
+      { name: "ssl list", description: "List certificates, expiry, served certificate and its reason, failing renewals and unmanaged certificates. Actions: list, issue <domain>, renew <domain>, renew --all, delete <domain>, unmanaged, take-over <file|domain> [--confirm] [--domain <name>]." },
+      { name: "nginx ...", description: "Control nginx and the unknown-domain catch-all. Actions: status, start, stop, restart, reload, test, reject-unknown on|off, config backups <file>, config restore <file> <id>, conflicts [resolve <name> <file> --confirm], owner-fix [--confirm], startup-cleanup [--confirm]." },
+      { name: "operator ...", description: "Windows Server optional operator helper. Actions: status, install [--dry-run], start, stop, restart, logs [--lines N], uninstall. --dry-run validates and prints the task definition, account and launch target without registering anything (no elevation). All accept --json." },
+      { name: "server ...", description: "Windows Server optional features (not needed on Linux and Windows Personal; changes nothing there). Actions: status, enable-all [--undo] [--confirm]. enable-all shows a summary and asks to confirm; --confirm for scripts, --yes never confirms. Runs four independent steps and prints ok / skipped / failed + fix per step; --undo restores the 1.4.11 state (restores moved Startup entries, hands nginx back, turns both settings off, uninstalls the helper; PM2 apps, nginx config and certificates untouched). Needs an Administrator PowerShell. All accept --json." },
       { name: "deploy list", description: "Manage deployments. Actions: list, create, run <app>, rollback <app>, logs <app>, status <app>. Secrets are never printed." },
       { name: "processes list", description: "Manage PM2 processes. Actions: list, start <name>, stop <name>, restart <name>, logs <name>, boot-restore on|off|status." },
       { name: "notifications list", description: "Notification channels. Actions: list, test <channel>." },
       { name: "service status", description: "Install and manage the native background service. Actions: install, uninstall, status, start, stop, restart, logs, repair (and recover)." },
       { name: "runtime status", description: "The Node runtime the service is pinned to. Actions: status, update." },
-      { name: "update", description: "Update Easy DevOps itself, then restart the service." },
+      { name: "update", description: "Update Easy DevOps itself, then restart the service. On Windows the npm step runs in a detached worker; the next ezz start prints the result." },
       { name: "cleanup", description: "List reclaimable files (runtime backups, old logs, stale locks, nginx .bak files) and remove the ones you choose." },
       { name: "uninstall", description: "Remove Easy DevOps. Needs --purge to do anything." },
       { name: "dashboard setup-code", description: "Issue a new first-run setup code." },
@@ -214,12 +222,17 @@ export default async function CommandsPage() {
       <div className="mt-8 rounded-xl border border-border bg-surface p-5 text-sm">
         <p className="font-bold text-foreground mb-1">Scripted commands</p>
         <p className="text-muted leading-relaxed">
-          Since 1.4.10 the same operations are available without the menu:{" "}
+          The same operations are available without the menu:{" "}
           <code className={C}>ezz domains</code>, <code className={C}>ezz ssl</code>,{" "}
-          <code className={C}>ezz nginx</code>, <code className={C}>ezz deploy</code>,{" "}
-          <code className={C}>ezz processes</code> and <code className={C}>ezz notifications</code>.
-          Deployments can also be managed from the dashboard&apos;s Deployments page, from a GitHub
-          Action through the deploy hook, or from the Hub. See the{" "}
+          <code className={C}>ezz nginx</code>, <code className={C}>ezz operator</code>,{" "}
+          <code className={C}>ezz server</code>, <code className={C}>ezz deploy</code>,{" "}
+          <code className={C}>ezz processes</code> and{" "}
+          <code className={C}>ezz notifications</code>. Writes that change nginx report{" "}
+          <code className={C}>Applied — nginx reloaded</code>, saved-while-stopped, or saved but not
+          applied with a pending note; see{" "}
+          <a href="/docs/cli#applied-pending" className="text-primary hover:underline">Applied, saved
+          and pending output</a>. Deployments can also be managed from the dashboard&apos;s
+          Deployments page, from a GitHub Action through the deploy hook, or from the Hub. See the{" "}
           <a href="/docs/cli#automation" className="text-primary hover:underline">CLI Interface</a>{" "}
           page for one example of every command and flag.
         </p>

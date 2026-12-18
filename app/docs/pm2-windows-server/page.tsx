@@ -6,11 +6,12 @@ import CodeBlock from "@/components/CodeBlock";
 export const metadata: Metadata = {
   title: "PM2 on Windows Server",
   description:
-    "Easy DevOps on a Windows Server in Server mode runs as a real Windows service under NT SERVICE\\EasyDevOps, while PM2 belongs to the user who installed it. What the service can see, what the Hub shows and refuses, what still manages your apps, and what happens to them after a reboot.",
+    "Easy DevOps on a Windows Server in Server mode runs as a real Windows service under NT SERVICE\\EasyDevOps, while PM2 belongs to the user who installed it. What the service can see, how the opt-in operator helper lets the Hub and boot restore use your PM2, what the Hub shows and refuses, what still manages your apps, and what happens to them after a reboot.",
   keywords: [
     "PM2 Windows Server",
     "PM2 service account",
     "NT SERVICE\\EasyDevOps PM2",
+    "operator helper PM2",
     "PM2_HOME",
     "pm2 resurrect",
     "pm2 save",
@@ -24,13 +25,13 @@ export const metadata: Metadata = {
     siteName: "Easy DevOps",
     title: "PM2 on Windows Server",
     description:
-      "The operator's own PM2, why the Windows service cannot see it, what the Hub refuses, and the honest reboot behaviour.",
+      "The operator's own PM2, why the Windows service cannot see it directly, the opt-in operator helper that bridges it, what the Hub allows or refuses, and the honest reboot behaviour.",
   },
   twitter: {
     card: "summary_large_image",
     title: "PM2 on Windows Server",
     description:
-      "The operator's own PM2, why the Windows service cannot see it, what the Hub refuses, and the honest reboot behaviour.",
+      "The operator's own PM2, why the Windows service cannot see it directly, the opt-in operator helper that bridges it, what the Hub allows or refuses, and the honest reboot behaviour.",
   },
 };
 
@@ -41,7 +42,7 @@ export default function Pm2WindowsServerPage() {
     <DocPage
       section="Operations"
       title="PM2 on Windows Server"
-      description="One standard PM2, installed by you, in your own profile. In Server mode the background service runs as a different Windows account and cannot use it — and Easy DevOps says so instead of creating a second one."
+      description="One standard PM2, installed by you, in your own profile. In Server mode the background service runs as a different Windows account and cannot use it directly — the opt-in operator helper bridges that gap, and without it Easy DevOps says so instead of creating a second PM2."
     >
 
       <h2 id="how-it-works" className="text-xl font-bold mt-10 mb-4 text-foreground">
@@ -79,8 +80,8 @@ export default function Pm2WindowsServerPage() {
           </tr>
           <tr>
             <td className="py-3 px-4 text-foreground font-medium">Windows Server</td>
-            <td className="py-3 px-4 text-muted text-xs leading-relaxed">the service, as <code className={C}>NT SERVICE\EasyDevOps</code></td>
-            <td className="py-3 px-4 text-muted text-xs leading-relaxed">cannot use yours. The dashboard and the CLI, run by you, still do.</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed">the service, as <code className={C}>NT SERVICE\EasyDevOps</code>, plus the opt-in operator helper running as you</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed">the service cannot use yours directly. With the operator helper installed it sends allow-listed pm2/npm/git commands to a helper in your account. The dashboard and the CLI, run by you, still use yours directly.</td>
           </tr>
         </tbody>
       </table>
@@ -121,9 +122,21 @@ export default function Pm2WindowsServerPage() {
         </li>
       </ul>
       <p className="text-sm text-muted leading-relaxed mb-4">
-        So the service does the one safe thing: it never spawns <code className={C}>pm2</code> or{" "}
-        <code className={C}>npm</code>, reports what it knows, and stops. Nothing is created, nothing
-        is converted, no migration runs and no app is touched.
+        Without the helper the service does the one safe thing: it never spawns <code className={C}>pm2</code>{" "}
+        or <code className={C}>npm</code>, reports what it knows, and stops. Nothing is created,
+        nothing is converted, no migration runs and no app is touched.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        The opt-in <strong className="text-foreground">operator helper</strong> is how the service
+        uses your PM2 without becoming a second PM2 owner. It is a scheduled task running as your
+        account (S4U, no password, least privilege, starts at boot) that accepts a fixed allow-list
+        of <code className={C}>pm2</code>, <code className={C}>npm</code> and{" "}
+        <code className={C}>git</code> commands over a private, authenticated pipe. It runs every
+        command in a neutral working directory (your home directory, or the temp directory). See{" "}
+        <a href="/docs/windows-server#operator-helper" className="text-primary hover:underline">
+          How Easy DevOps runs on Windows Server
+        </a>{" "}
+        for the install command, the pipe host and what it can run.
       </p>
       <div className="mb-10 rounded-xl border border-amber-500/20 bg-amber-500/[0.06] p-5 text-sm">
         <div className="mb-1 font-mono text-[10px] uppercase tracking-[0.16em] text-amber-500">note</div>
@@ -171,8 +184,8 @@ export default function Pm2WindowsServerPage() {
           </tr>
           <tr className="bg-primary/[0.015]">
             <td className="py-3 px-4 font-mono text-xs text-primary whitespace-nowrap align-top">unavailable</td>
-            <td className="py-3 px-4 text-muted text-xs leading-relaxed">The service account may not use PM2 (<code className={C}>service_account</code>), or PM2 did not answer (<code className={C}>list_failed</code>). The record carries <code className={C}>message</code>, <code className={C}>fix</code> and, when known, <code className={C}>user</code>.</td>
-            <td className="py-3 px-4 text-muted text-xs leading-relaxed">Follow the fix text; on Windows Server that means managing the apps on the server as the user who runs PM2.</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed">The service account may not use PM2 (<code className={C}>service_account</code>), or PM2 did not answer (<code className={C}>list_failed</code>). The record carries <code className={C}>message</code>, <code className={C}>fix</code> and, when known, <code className={C}>user</code>. On Windows Server the fix names <code className={C}>ezz operator install</code> when the operator helper is missing or not usable.</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed">Install the operator helper from an Administrator PowerShell, or follow the fix text and manage the apps on the server as the user who runs PM2.</td>
           </tr>
         </tbody>
       </table>
@@ -189,15 +202,57 @@ PM2 runs under the account that started it; the Easy DevOps service (NT SERVICE\
 Run ezz service repair in an Administrator PowerShell, signed in as the user who runs PM2,
 so the Hub can name that user. Manage the apps on the server meanwhile.`}</CodeBlock>
       <p className="text-sm text-muted leading-relaxed mb-4">
-        In Windows Server mode the agent therefore refuses to act, and refuses{" "}
+        In Windows Server mode, when the operator helper is installed, running, authenticated and
+        version-matched, Hub process actions and app-scoped deploy process control work through it,
+        and Hub deploys run their git, npm and pm2 commands through it. The agent reports{" "}
+        <code className={C}>pm2.via: &quot;helper&quot;</code> and the helper status in{" "}
+        <code className={C}>service:state</code>. A deploy step command that is not a simple{" "}
+        <code className={C}>npm</code>, <code className={C}>node</code> or{" "}
+        <code className={C}>git</code> command fails that deploy with a clear error rather than
+        bypassing the helper.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        Without a usable helper the agent refuses to act, and refuses{" "}
         <strong className="text-foreground">before anything is spawned, listed or changed</strong>:
       </p>
       <ul className="list-disc pl-5 space-y-2 text-sm text-muted leading-relaxed mb-6">
-        <li><strong className="text-foreground">Hub process actions</strong> (start, stop, restart) are refused with the reason above; no <code className={C}>pm2</code> runs.</li>
+        <li><strong className="text-foreground">Hub process actions</strong> (start, stop, restart) are refused with the reason above; no <code className={C}>pm2</code> runs. The fix names <code className={C}>ezz operator install</code>.</li>
         <li><strong className="text-foreground">Hub deploys</strong> are refused the same way, before the deploy lock is taken, before a run record or release folder is written and before any step runs — a refused deploy leaves nothing half-built behind.</li>
         <li>The Processes area shows the reason and the next step instead of <code className={C}>PM2 is not installed</code> or an endless <code className={C}>Waiting for the process list…</code>.</li>
-        <li>The refusal texts say the operator helper is planned for 1.4.11, when a locked-down channel between your account and the service account will let the Hub control your PM2. See <a href="/docs/windows-server" className="text-primary hover:underline">How Easy DevOps runs on Windows Server</a>.</li>
+        <li>Install the helper from an Administrator PowerShell with <code className={C}>ezz operator install</code>, or keep managing the apps locally as the user who owns PM2. See <a href="/docs/windows-server#operator-helper" className="text-primary hover:underline">How Easy DevOps runs on Windows Server</a>.</li>
       </ul>
+
+      <h2 id="helper" className="text-xl font-bold mt-10 mb-4 text-foreground">
+        The operator helper and your PM2
+      </h2>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        The operator helper is optional and opt-in on Windows Server. Install, repair, recover and
+        update never install it. Once installed, repair, recover and the post-update step keep it
+        current (script, version and task command), and a refresh failure is only a warning.
+      </p>
+      <CodeBlock lang="powershell" filename="Administrator PowerShell">{`ezz operator install          # optional; Windows Server only
+ezz operator status
+ezz operator logs
+ezz operator restart
+ezz operator uninstall        # removes the task and helper files only`}</CodeBlock>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        The helper runs as your account with S4U (no password stored or asked for), least privilege
+        (not highest), at boot. It can run only allow-listed PM2, npm and git commands, never a
+        shell or an arbitrary program, and it runs them in a neutral working directory. It also runs{" "}
+        <code className={C}>pm2 save</code> after every mutating pm2 command it performs.{" "}
+        <code className={C}>ezz operator uninstall</code> never touches your PM2 apps, nginx or
+        certificates. Without the helper, status says{" "}
+        <code className={C}>Operator helper: not installed (optional)</code> and a helper failure
+        never breaks the service — see{" "}
+        <a href="/docs/windows-server#operator-helper" className="text-primary hover:underline">
+          the operator helper section
+        </a>{" "}
+        and{" "}
+        <a href="/docs/troubleshooting#operator-helper-failed" className="text-primary hover:underline">
+          Troubleshooting
+        </a>
+        .
+      </p>
 
       <h2 id="dashboard-cli" className="text-xl font-bold mt-10 mb-4 text-foreground">
         What still manages your apps
@@ -225,6 +280,10 @@ so the Hub can name that user. Manage the apps on the server meanwhile.`}</CodeB
           <tr>
             <td className="py-3 px-4 text-foreground font-medium whitespace-nowrap">Your terminal</td>
             <td className="py-3 px-4 text-muted text-xs leading-relaxed"><code className={C}>pm2 list</code>, <code className={C}>pm2 logs</code> and the rest, as that user, are the ground truth.</td>
+          </tr>
+          <tr className="bg-primary/[0.015]">
+            <td className="py-3 px-4 text-foreground font-medium whitespace-nowrap">The Hub, with the operator helper</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed">When the opt-in operator helper is installed and usable, Hub process actions, app-scoped process control and Hub deploys reach your PM2 through it. Without the helper the Hub refuses them with the reason and <code className={C}>ezz operator install</code>.</td>
           </tr>
         </tbody>
       </table>
@@ -263,8 +322,8 @@ so the Hub can name that user. Manage the apps on the server meanwhile.`}</CodeB
           </tr>
           <tr>
             <td className="py-3 px-4 text-foreground font-medium align-top">Windows Server</td>
-            <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">Unchanged in 1.4.10: the service runs as <code className={C}>NT SERVICE\EasyDevOps</code> and never touches your PM2. The helper in 1.4.11 will do this. There is no Windows <code className={C}>pm2 startup</code>, and the boot-restore switch is disabled in Settings → General there.</td>
-            <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">Sign in as the account that owns PM2 and run <code className={C}>pm2 resurrect</code>.</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">With the operator helper installed and "Restore PM2 apps after a server reboot" on (the default), the helper&apos;s first start after the OS boots runs <code className={C}>pm2 resurrect</code> and then <code className={C}>pm2 save</code> once, when PM2 is installed, its daemon is not running and a non-empty dump exists. Later restarts never restore, so apps you stopped stay stopped. After every mutating pm2 command it runs, the helper also runs <code className={C}>pm2 save</code>. Without the helper the service still runs as <code className={C}>NT SERVICE\EasyDevOps</code> and never touches your PM2.</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">Install the helper (<code className={C}>ezz operator install</code>), keep the setting on, and run <code className={C}>pm2 save</code> after changing your app list. Without the helper, sign in as the account that owns PM2 and run <code className={C}>pm2 resurrect</code>.</td>
           </tr>
         </tbody>
       </table>
@@ -283,31 +342,39 @@ so the Hub can name that user. Manage the apps on the server meanwhile.`}</CodeB
         <code className={C}>[pm2] boot restore: resurrected - pm2 resurrect succeeded</code>, or{" "}
         <code className={C}>[pm2] boot restore: skipped - already running</code> (and the same for{" "}
         <code className={C}>pm2 not installed</code>, <code className={C}>no dump</code>,{" "}
-        <code className={C}>pm2-startup handles boot</code>, or, on Windows Server,{" "}
-        <code className={C}>service_account</code>).
+        <code className={C}>pm2-startup handles boot</code>, or, on Windows Server without the
+        helper, <code className={C}>service_account</code>). On Windows Server with the helper
+        installed, the helper logs its own one-line result:{" "}
+        <code className={C}>[operator-helper] boot restore: resurrected</code> or{" "}
+        <code className={C}>[operator-helper] boot restore: skipped (&lt;reason&gt;)</code>.
       </p>
       <div className="mb-6 rounded-xl border border-amber-500/20 bg-amber-500/[0.06] p-5 text-sm">
         <div className="mb-1 font-mono text-[10px] uppercase tracking-[0.16em] text-amber-500">note</div>
         <p className="text-muted leading-relaxed">
-          This runs only on the daemon&apos;s first start after a server reboot. Later restarts — an
+          This runs only on the first start after a server reboot — the daemon&apos;s on Linux and
+          Windows Personal, or the operator helper&apos;s on Windows Server. Later restarts — an
           update or <code className={C}>ezz service restart</code> — never restore, so apps you
           stopped stay stopped. It can be turned off in Settings → General or with{" "}
           <code className={C}>ezz processes boot-restore off</code> (check the state with{" "}
           <code className={C}>ezz processes boot-restore status</code>).
         </p>
       </div>
-      <CodeBlock lang="powershell" filename="PowerShell on Windows Server - after signing in">{`# save the current app list while it is the one you want
+      <CodeBlock lang="powershell" filename="PowerShell on Windows Server">{`# save the current app list while it is the one you want
 pm2 save
 
-# after a reboot: sign in as the same user, then
+# with the operator helper installed, the helper restores it once
+# on its first start after the server boots (no sign-in needed)
+
+# without the helper: sign in as the same user after a reboot, then
 pm2 resurrect
 pm2 list`}</CodeBlock>
       <p className="text-sm text-muted leading-relaxed mb-10">
-        On Windows Server there is no setting that makes this survive a reboot with nobody signed in
-        while keeping the one-PM2 model; a launcher that runs at logon or a scheduled task would
-        still wait for a sign-in. If apps must be up with no session, run them as a Windows service
-        of their own, not under a user&apos;s PM2. On Linux and Windows Personal the daemon is the
-        launcher, and it runs in the right account.
+        On Windows Server the helper&apos;s S4U task starts at boot as your account without a
+        password, which is what makes boot restore work without a sign-in. Without the helper there
+        is no launcher that survives a reboot with nobody signed in while keeping the one-PM2
+        model; if apps must be up with no helper, run them as a Windows service of their own, not
+        under a user&apos;s PM2. On Linux and Windows Personal the daemon is the launcher, and it
+        runs in the right account.
       </p>
 
       <h2 id="operator" className="text-xl font-bold mt-10 mb-4 text-foreground">
@@ -425,9 +492,11 @@ ezz service repair`}</CodeBlock>
         the account it runs as.
       </p>
       <p className="text-sm text-muted leading-relaxed mb-10">
-        The only change a server sees is what Easy DevOps reports and what it refuses: the Hub names
-        the account whose PM2 the machine uses, and says why it cannot act on it, instead of calling a
-        working PM2 &quot;not installed&quot;.
+        What a server sees is what Easy DevOps reports and what it refuses: without the helper the
+        Hub names the account whose PM2 the machine uses, and says why it cannot act on it, instead
+        of calling a working PM2 &quot;not installed&quot;. With the opt-in operator helper
+        installed, the service and the Hub use that same PM2 through the locked-down pipe, never a
+        second PM2.
       </p>
 
       <div className="mt-3 rounded-xl border border-border bg-surface p-5 text-sm">

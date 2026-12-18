@@ -151,6 +151,18 @@ export default function ConfigurationPage() {
             <td className="py-3 px-4 text-foreground font-mono text-xs">true (new install)</td>
             <td className="py-3 px-4 text-muted">Reject requests whose host name is not a configured domain. An existing server is migrated once to <code className={C}>false</code> with a recommendation notice; it is never turned on automatically there. See <a href="#reject-unknown" className="text-primary hover:underline">Reject unknown domains</a>.</td>
           </tr>
+          <tr className="hover:bg-primary/[0.03] transition-colors">
+            <td className="py-3 px-4"><code className={C}>nginxManagedByService</code></td>
+            <td className="py-3 px-4 text-muted">false</td>
+            <td className="py-3 px-4 text-muted">false</td>
+            <td className="py-3 px-4 text-muted">Windows Server only. Let the Easy DevOps service account start, stop, restart, reload and test nginx; dashboard, CLI and Hub requests go through the operator helper pipe. Off by default; Linux and Windows Personal are unchanged.</td>
+          </tr>
+          <tr className="bg-primary/[0.015] hover:bg-primary/[0.03] transition-colors">
+            <td className="py-3 px-4"><code className={C}>nginxStartWithService</code></td>
+            <td className="py-3 px-4 text-muted">false</td>
+            <td className="py-3 px-4 text-muted">false</td>
+            <td className="py-3 px-4 text-muted">Windows Server only; effective only while <code className={C}>nginxManagedByService</code> is on. Start nginx as the service when the daemon starts (for example at boot) and nginx is not running.</td>
+          </tr>
         </tbody>
       </table>
 
@@ -203,7 +215,7 @@ export default function ConfigurationPage() {
       <ul className="list-disc pl-5 space-y-2 text-sm text-muted leading-relaxed mb-4">
         <li><strong className="text-foreground">Port 80</strong> closes the connection (<code className={C}>return 444</code>).</li>
         <li><strong className="text-foreground">Port 443</strong> refuses the TLS handshake (<code className={C}>ssl_reject_handshake on</code>) on nginx 1.19.4 or newer. On older nginx it presents a one-time self-signed certificate kept under <code className={C}>&lt;sslDir&gt;/_easy-devops-catchall/</code>, then also closes the connection. No dependency on OpenSSL is needed.</li>
-        <li><strong className="text-foreground">Let&apos;s Encrypt is unaffected.</strong> A challenge request carries your domain&apos;s Host name, so nginx matches that domain&apos;s own server block before any default server is considered.</li>
+        <li><strong className="text-foreground">Let&apos;s Encrypt is unaffected.</strong> A challenge request carries your domain&apos;s Host name, so nginx matches that domain&apos;s own server block before any default server is considered. The catch-all itself also keeps <code className={C}>location ^~ /.well-known/acme-challenge/</code> on ports 80 and 443, forwarding to the loopback challenge listener, so a new domain behind Cloudflare can be added and get its first certificate before its own config exists. An enabled catch-all from before this release is upgraded once per package version at daemon start (backup, test, reload; restore on failed test).</li>
       </ul>
       <p className="text-sm text-muted leading-relaxed mb-4">
         <strong className="text-foreground">On by default for new installs only.</strong> A fresh
@@ -231,11 +243,13 @@ export default function ConfigurationPage() {
         command to run.
       </p>
       <p className="text-sm text-muted leading-relaxed mb-4">
-        Every change is transactional: the catch-all and any disabled default site are backed up,
-        written, tested with <code className={C}>nginx -t</code>, and reloaded; on any failure all
-        files are restored and tested again. When it is on, rejected hosts are logged with their host
-        name to <code className={C}>easy-devops-unknown.log</code>, and the Nginx page shows the
-        names seen in the last 7 days. Turn it on or off in{" "}
+        Every change goes through the shared pipeline: backup, write, test with{" "}
+        <code className={C}>nginx -t</code>, reload, confirm. A failed test restores every file byte
+        for byte and does not reload. If the test passes but the reload fails, the tested files stay
+        on disk and the change is marked pending ("Saved changes not applied yet"). When it is on,
+        rejected hosts are logged with their host name to{" "}
+        <code className={C}>easy-devops-unknown.log</code>, and the Nginx page shows the names seen
+        in the last 7 days. Turn it on or off in{" "}
         <strong className="text-foreground">Nginx</strong> in the dashboard, with{" "}
         <code className={C}>ezz nginx reject-unknown on|off</code>, or through{" "}
         <code className={C}>POST /api/nginx/reject-unknown</code>.
@@ -245,6 +259,63 @@ ezz nginx reject-unknown on
 
 # back up and disable the distribution default site, then turn it on
 ezz nginx reject-unknown on --disable-distro-default`}</CodeBlock>
+
+      <h2 id="nginx-apply" className="text-xl font-bold mt-10 mb-4 text-foreground">Every nginx change is applied automatically</h2>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        Every Easy DevOps write of nginx files — domain add/edit/delete/enable/disable, rewrite from
+        settings, challenge-location fix, catch-all on/off, config editor save, config backup
+        restore, conflict resolution, unmanaged take-over and certificate changes — uses one
+        pipeline: <strong className="text-foreground">backup → write → <code className={C}>nginx -t</code> → reload → confirm</strong>.
+        One action gets one test and one reload.
+      </p>
+      <table className="w-full text-sm border-collapse mb-6">
+        <thead>
+          <tr>
+            <th className="text-left py-2.5 px-4 text-[11px] font-bold uppercase tracking-wider text-muted border-b border-border">Outcome</th>
+            <th className="text-left py-2.5 px-4 text-[11px] font-bold uppercase tracking-wider text-muted border-b border-border">What happens</th>
+            <th className="text-left py-2.5 px-4 text-[11px] font-bold uppercase tracking-wider text-muted border-b border-border">What you see</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td className="py-3 px-4 text-foreground font-medium align-top">Applied</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">Test passed and nginx reloaded. Any pending marker is cleared.</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top"><code className={C}>Applied — nginx reloaded</code>; API <code className={C}>applied: true, reloaded: true</code>.</td>
+          </tr>
+          <tr className="bg-primary/[0.015]">
+            <td className="py-3 px-4 text-foreground font-medium align-top">Saved; nginx not running</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">Test passed; nginx is stopped, so nothing was reloaded. The file is used when nginx starts.</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top"><code className={C}>Saved; nginx is not running, it will use this when it starts</code>; pending reason <code className={C}>nginx_stopped</code>.</td>
+          </tr>
+          <tr>
+            <td className="py-3 px-4 text-foreground font-medium align-top">Saved but not applied</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">Test passed but the reload failed (or the service could not be reached). The tested change stays on disk and a pending marker is written.</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top"><code className={C}>Saved changes not applied yet — nginx has not reloaded them (reload_failed). Run: ezz nginx reload</code> plus the exact reload error; API <code className={C}>saved: true, applied: false, pendingApply</code>; exit 1 from CLI.</td>
+          </tr>
+          <tr className="bg-primary/[0.015]">
+            <td className="py-3 px-4 text-foreground font-medium align-top">Rejected by nginx -t</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">Previous bytes restored byte for byte; nginx is not reloaded; nothing is pending.</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">The nginx error and <code className={C}>(previous config restored)</code>; API <code className={C}>restored: true, applied: false, reloaded: false</code>.</td>
+          </tr>
+        </tbody>
+      </table>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        Warnings from <code className={C}>nginx -t</code> (<code className={C}>[warn]</code> lines)
+        never change its exit code and never fail the operation; Windows runs return nginx&apos;s own
+        exit code. Warnings are collected separately and shown as{" "}
+        <code className={C}>nginx accepted the configuration with N warnings: …</code>; results carry
+        them as <code className={C}>warnings</code>.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-6">
+        The pending marker is <code className={C}>&lt;dataDir&gt;/nginx-pending-apply.json</code>:{" "}
+        <code className={C}>{`{ pending, reason, detail, files, at }`}</code>, with reason{" "}
+        <code className={C}>reload_failed</code>, <code className={C}>nginx_stopped</code> or{" "}
+        <code className={C}>service_unreachable</code>. The dashboard shows a "Saved changes not
+        applied yet" banner with a Reload button on Overview, Nginx, Domains and SSL;{" "}
+        <code className={C}>ezz service status</code> and <code className={C}>ezz nginx status</code>{" "}
+        print the same line; the Hub receives <code className={C}>service:state.pendingNginxApply</code>.
+        Any successful reload clears it.
+      </p>
 
       <h2 id="config-editor" className="text-xl font-bold mt-10 mb-4 text-foreground">Nginx config editor safety</h2>
       <p className="text-sm text-muted leading-relaxed mb-4">
@@ -258,13 +329,15 @@ ezz nginx reject-unknown on --disable-distro-default`}</CodeBlock>
           written, nothing is changed.</li>
         <li><strong className="text-foreground">See the diff before saving.</strong> The editor previews
           a unified diff against the current file and writes nothing until you confirm.</li>
-        <li><strong className="text-foreground">Test, roll back, then reload.</strong> After writing, Easy
-          DevOps runs <code className={C}>nginx -t</code>. If nginx rejects it, the previous bytes are
-          put back exactly and nginx is not reloaded. nginx is reloaded only after a successful test;
-          if the reload fails, the previous bytes are restored, tested and reloaded again.</li>
+        <li><strong className="text-foreground">Test, then reload or mark pending.</strong> After writing,
+          Easy DevOps runs <code className={C}>nginx -t</code>. If nginx rejects it, the previous bytes
+          are put back exactly and nginx is not reloaded. If the test passes, nginx is reloaded; if
+          that reload fails, the tested change stays on disk and is tracked as "Saved changes not
+          applied yet" (marker, banner, status line and Hub state) until a reload succeeds. If nginx
+          is stopped, the file is saved and tested and used when nginx starts.</li>
         <li><strong className="text-foreground">One-click restore.</strong> The editor lists the stored
           backups for a file and can restore one. The current version is backed up first, then the
-          restored bytes are tested and reloaded, with the same rollback on failure.</li>
+          restored bytes are tested and reloaded, with the same rule: a failed test restores the previous bytes, and a passed test whose reload fails stays pending.</li>
       </ul>
       <p className="text-sm text-muted leading-relaxed mb-4">
         <strong className="text-foreground">Hand-edited files are marked.</strong> Every generated
@@ -277,15 +350,30 @@ ezz nginx reject-unknown on --disable-distro-default`}</CodeBlock>
         kept as a backup first. A refused save touches nothing.
       </p>
       <p className="text-sm text-muted leading-relaxed mb-4">
-        <strong className="text-foreground">One-time config update after upgrading to 1.4.10.</strong>{" "}
-        The daemon updates managed domain configs once after the upgrade of the package version. It
-        adds the ACME challenge location on port 443 to every managed file, backs each one up
-        first, runs <code className={C}>nginx -t</code> once and reloads; on failure every file is
-        restored byte for byte and nginx is not reloaded. Hand-edited files are never touched — they
-        are skipped and counted. The result is one log line:{" "}
+        <strong className="text-foreground">One-time config update after an upgrade.</strong>{" "}
+        The daemon updates managed domain configs once per package version. It adds the ACME
+        challenge location on port 443 to every managed file, backs each one up first, runs{" "}
+        <code className={C}>nginx -t</code> once and reloads; if the test fails every file is restored
+        byte for byte and nginx is not reloaded, and a passed test whose reload fails is marked
+        pending. An enabled catch-all from before the challenge-location change is regenerated in
+        the same once-per-version run so its port 80 and 443 blocks include{" "}
+        <code className={C}>/.well-known/acme-challenge/</code>. Hand-edited files are never
+        touched — they are skipped and counted. The result is one log line:{" "}
         <code className={C}>[nginx] config upgrade: done - regenerated N, hand-edited left alone M</code>{" "}
-        (or <code className={C}>skipped</code> / <code className={C}>failed</code> with the reason;
-        a failure is retried at the next daemon start).
+        and <code className={C}>[nginx] catch-all upgrade: done</code> (or{" "}
+        <code className={C}>skipped</code> / <code className={C}>failed</code> with the reason; a
+        failure is retried at the next daemon start).
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        <strong className="text-foreground">Certificate paths are stored with forward slashes.</strong>{" "}
+        On Windows, <code className={C}>ssl.certPath</code> and <code className={C}>ssl.keyPath</code>{" "}
+        are normalised to forward slashes on every domain create or update (dashboard, CLI and Hub)
+        and existing stored settings are normalised on update and <code className={C}>ezz service repair</code>{" "}
+        (database only). Active managed nginx files that really contain backslash certificate
+        directives are converted through the shared apply pipeline with a backup, <code className={C}>nginx -t</code>{" "}
+        and reload; disabled files are listed only and hand-edited files are reported only. The
+        warning in the dashboard and <code className={C}>ezz domains list</code> is computed from the
+        real nginx file text, never from stored settings.
       </p>
       <p className="text-sm text-muted leading-relaxed mb-10">
         The API exposes the same guards: <code className={C}>POST /api/nginx/config/:filename</code>{" "}

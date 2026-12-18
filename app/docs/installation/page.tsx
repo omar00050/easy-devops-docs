@@ -50,7 +50,7 @@ export default function InstallationPage() {
           </li>
           <li className="flex items-start gap-2">
             <span className="text-yellow-500 mt-0.5">⚠️</span>
-            <span><strong className="text-foreground">Windows:</strong> no Administrator terminal is needed for normal use. Only <strong className="text-foreground">Server mode</strong> (the real Windows service, the default on a Windows Server edition) needs one UAC consent for the service step; the installer raises it for you. You are never asked for a password.</span>
+            <span><strong className="text-foreground">Windows:</strong> no Administrator terminal is needed for normal use. <strong className="text-foreground">Server mode</strong> (the real Windows service, the default on a Windows Server edition) needs one UAC consent for the service step; the installer raises it for you. Updating on Windows Server, installing the optional operator helper (<code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">ezz operator install</code>), and fixing nginx ownership (<code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">ezz nginx owner-fix</code>) also need an Administrator PowerShell. You are never asked for a password.</span>
           </li>
           <li className="flex items-start gap-2">
             <span className="text-blue-500 mt-0.5">➕</span>
@@ -112,6 +112,41 @@ export default function InstallationPage() {
           on the Deployments page. On a Windows Server the installer says that the PM2 it just installed
           belongs to your account and that the service cannot use another account&apos;s PM2 — see{" "}
           <a href="/docs/pm2-windows-server" className="text-primary hover:underline">PM2 on Windows Server</a>.
+        </p>
+      </div>
+
+      <div className="mt-6 bg-surface border border-border rounded-xl p-6">
+        <h2 id="windows-updates" className="text-base font-bold mb-4 text-foreground">Updating on Windows</h2>
+        <p className="text-sm text-muted leading-relaxed mb-4">
+          <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">ezz update</code>{" "}
+          and <strong className="text-foreground">Settings → Update</strong> do the pre-update checks and
+          stop the service, then on Windows hand the npm step to a{" "}
+          <strong className="text-foreground">detached update worker</strong>. The worker waits for the
+          window that started the update to exit (so nothing runs from the package folder being replaced),
+          runs npm in a neutral working directory, completes the post-update step, restarts and verifies
+          the service, and rolls back on failure.
+        </p>
+        <p className="text-sm text-muted leading-relaxed mb-4">
+          Progress and the outcome go to{" "}
+          <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">update-status.json</code>{" "}
+          in the data directory and{" "}
+          <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">logs/update.log</code>.
+          The next <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">ezz</code>{" "}
+          start prints a one-time summary of the finished CLI update: from → to, succeeded or failed, the
+          reason, and the log path. If the worker cannot start or fails before npm runs, the update falls
+          back to the in-process flow; a broken worker never blocks an update.
+        </p>
+        <p className="text-sm text-muted leading-relaxed">
+          If npm fails with <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">EBUSY</code>{" "}
+          on <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">npm\node_modules\easy-devops</code>,
+          the old version is intact and nothing changed. Close the listed process (usually the PM2 God
+          Daemon or a lingering <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">ezz</code>/dashboard
+          window), then run the install again — see{" "}
+          <a href="/docs/troubleshooting#updating-windows-ebusy" className="text-primary hover:underline">
+            Updating on Windows fails with EBUSY
+          </a>
+          . For Windows Server details (service step, helper, folder access) see{" "}
+          <a href="/docs/windows-server" className="text-primary hover:underline">Windows Server</a>.
         </p>
       </div>
 

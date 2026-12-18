@@ -6,15 +6,26 @@ import CodeBlock from "@/components/CodeBlock";
 export const metadata: Metadata = {
   title: "How Easy DevOps runs on Windows Server",
   description:
-    "Why Easy DevOps runs as a Windows service under the limited NT SERVICE\\EasyDevOps account, the operator helper planned for 1.4.11, what works today, and what 1.4.10 changes for the administrator's account.",
+    "Why Easy DevOps runs as a Windows service under the limited NT SERVICE\\EasyDevOps account, who owns nginx on Windows Server, the opt-in operator helper (task XML and dry-run), turning on every optional feature with ezz server enable-all, which actions need an Administrator, and how Startup entries and saved-not-applied changes work.",
   keywords: [
     "Easy DevOps Windows Server",
     "NT SERVICE\\EasyDevOps",
     "Windows service account",
-    "operator helper 1.4.11",
+    "operator helper",
+    "Windows Server operator helper",
+    "operator install --dry-run",
+    "operator task XML",
+    "ezz server status",
+    "ezz server enable-all",
+    "server enable-all undo",
+    "Windows Server features",
     "Windows Server mode",
     "PM2 Windows Server",
-    "nginx folder access Windows Server",
+    "nginx owner Windows Server",
+    "nginx managed by the service",
+    "nginxStartWithService",
+    "nginx Startup folder",
+    "Saved changes not applied yet",
     "Easy DevOps service account",
   ],
   alternates: { canonical: "/docs/windows-server" },
@@ -24,13 +35,13 @@ export const metadata: Metadata = {
     siteName: "Easy DevOps",
     title: "How Easy DevOps runs on Windows Server",
     description:
-      "Why the daemon is a Windows service under a limited account, what the Hub can and cannot do today, and what 1.4.10 changes.",
+      "Why the daemon is a Windows service under a limited account, who owns nginx, the opt-in operator helper, and which actions need an Administrator.",
   },
   twitter: {
     card: "summary_large_image",
     title: "How Easy DevOps runs on Windows Server",
     description:
-      "Why the daemon is a Windows service under a limited account, what the Hub can and cannot do today, and what 1.4.10 changes.",
+      "Why the daemon is a Windows service under a limited account, who owns nginx, the opt-in operator helper, and which actions need an Administrator.",
   },
 };
 
@@ -41,7 +52,7 @@ export default function WindowsServerPage() {
     <DocPage
       section="Operations"
       title="How Easy DevOps runs on Windows Server"
-      description="On Windows Server, Easy DevOps runs as a Windows service under a limited account. That keeps the server safe and always on — and it means the service is not you. Here is what that changes, what works today, and what is planned next."
+      description="On Windows Server, Easy DevOps runs as a Windows service under a limited account. That keeps the server safe and always on - and it means the service is not you. Here is who owns nginx, the optional operator helper that bridges the two accounts, and what needs an Administrator."
     >
       <h2 id="why-service" className="text-xl font-bold mt-10 mb-4 text-foreground">
         Why the daemon is a Windows service under a limited account
@@ -67,9 +78,10 @@ export default function WindowsServerPage() {
         The daemon runs all the time on purpose: it watches domains and certificates, sends
         notifications, runs automatic certificate renewal, and stays connected to the Easy DevOps
         Hub so it can receive remote commands even when no terminal or browser is open. Because it
-        is always on and reachable from outside, it gets the <strong className="text-foreground">
-        least power it needs</strong> — not your administrator rights. It only has the folders and
-        files Easy DevOps installed it with.
+        is always on and reachable from outside, it gets the{" "}
+        <strong className="text-foreground">least power it needs</strong> - not your administrator
+        rights. It only has the folders and files Easy DevOps installed it with, plus an explicit
+        grant to the nginx and SSL folders described below.
       </p>
       <p className="text-sm text-muted leading-relaxed mb-10">
         The names, paths and permissions are the same as on the{" "}
@@ -79,31 +91,373 @@ export default function WindowsServerPage() {
         page. Nothing here asks for or stores a password.
       </p>
 
+      <h2 id="nginx-owner" className="text-xl font-bold mt-10 mb-4 text-foreground">
+        Who owns nginx on Windows Server
+      </h2>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        On Windows, nginx runs as whoever started it: your account from a Startup-folder shortcut or
+        script, <code className={C}>NT AUTHORITY\SYSTEM</code> from a service or scheduled task
+        running as SYSTEM, or the Easy DevOps service account{" "}
+        <code className={C}>NT SERVICE\EasyDevOps</code>. That matters because nginx is controlled
+        through a <strong className="text-foreground">named Windows event/signal object</strong>:
+        commands such as <code className={C}>nginx -s reload</code> and{" "}
+        <code className={C}>nginx -s stop</code> open that named object and signal the running
+        master process. Windows checks access to it. A process from another account that did not
+        start nginx gets{" "}
+        <code className={C}>OpenEvent(...) failed (5: Access is denied)</code>.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        That is the Access-denied incident: nginx was started from the Startup folder (or as
+        SYSTEM), so when the background service tried to reload it during certificate renewal or a
+        config change, Windows denied the signal. The reload failed, the new certificate stayed on
+        disk, and the service could not make nginx serve it. The same happens the other way round:
+        your non-elevated account cannot signal an nginx that was started by the service.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        Easy DevOps can detect the owner and every Startup entry without changing anything.{" "}
+        <code className={C}>ezz service status</code> and <code className={C}>ezz nginx status</code>{" "}
+        print <code className={C}>Nginx owner: ...</code> and one{" "}
+        <code className={C}>Nginx startup entry: ...</code> line for each shortcut or script in any
+        profile&apos;s Startup folder, scheduled task or service whose action mentions nginx. The
+        dashboard shows the same owner banner on Nginx and Settings → Service; the Hub receives it as{" "}
+        <code className={C}>nginx:status.owner</code> and{" "}
+        <code className={C}>service:state.nginxOwner</code>.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        Two Windows Server settings, both <strong className="text-foreground">off by default</strong>{" "}
+        in Settings → Service, let the service own nginx:
+      </p>
+      <ul className="list-disc pl-5 space-y-2 text-sm text-muted leading-relaxed mb-6">
+        <li>
+          <strong className="text-foreground">
+            <code className={C}>nginxManagedByService</code> - &quot;nginx is managed by the
+            service&quot;
+          </strong>
+          . The service account starts, stops, restarts, reloads and tests nginx. From your
+          dashboard, the CLI and the Hub, those actions are sent over the operator helper pipe to
+          the service account and executed as the service. If the helper is missing, stopped or
+          from another version, you get an exact error and fix; Easy DevOps never falls back to
+          signalling nginx from the wrong account. Renewal reloads work because the service owns
+          nginx. Linux and Windows Personal are unchanged.
+        </li>
+        <li>
+          <strong className="text-foreground">
+            <code className={C}>nginxStartWithService</code> - &quot;Start nginx with the
+            service&quot;
+          </strong>
+          . Effective only while the first setting is on. When the daemon starts and nginx is not
+          running, it starts nginx as the service account, so a reboot brings nginx back with no
+          sign-in.
+        </li>
+      </ul>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        <strong className="text-foreground">One-click owner fix.</strong> From the Nginx page or
+        Settings → Service, or in an Administrator PowerShell with{" "}
+        <code className={C}>ezz nginx owner-fix --confirm</code>, Easy DevOps asks for
+        confirmation first because nginx is stopped for a few seconds. It then turns both settings
+        on, stops the foreign nginx, starts nginx under the service through the helper pipe (or
+        restarts the Easy DevOps service when the channel is unavailable), and verifies the owner.
+        If anything fails, nginx is put back running as before (never left stopped), the previous
+        settings are restored, and the result says <code className={C}>restored: true</code>.{" "}
+        <code className={C}>--yes</code> never confirms this action.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        <strong className="text-foreground">Startup cleanup.</strong>{" "}
+        <code className={C}>ezz nginx startup-cleanup --confirm</code> moves detected Startup
+        shortcuts and scripts to{" "}
+        <code className={C}>&lt;dataDir&gt;/nginx-backups/startup/&lt;YYYY-MM-DD&gt;/</code> by
+        copying, verifying and only then removing the original - never deleting. For a scheduled
+        task or service it exports the task XML or service configuration to that same folder and
+        disables the entry. Anything that fails is restored. Nothing moves without confirmation.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-10">
+        A renewal still succeeds only when the new certificate is actually served by this
+        server&apos;s nginx. If the reload fails with Access denied, the message names the real
+        owner and gives the owner-fix command instead of guessing that nginx may not have reloaded.
+      </p>
+
       <h2 id="operator-helper" className="text-xl font-bold mt-10 mb-4 text-foreground">
-        The operator helper is planned for 1.4.11
+        The operator helper (opt-in)
       </h2>
       <p className="text-sm text-muted leading-relaxed mb-4">
         Your PM2 belongs to <em>your</em> account. The service runs as{" "}
-        <code className={C}>NT SERVICE\EasyDevOps</code> and cannot see or control it. A helper
-        that lets the service ask your account to start, stop or restart your PM2 apps — and lets
-        the Hub control them — is{" "}
-        <strong className="text-foreground">planned for 1.4.11</strong>. It is not in 1.4.10.
+        <code className={C}>NT SERVICE\EasyDevOps</code> and cannot see or control it directly. The
+        operator helper is an optional Windows Server piece that gives the service a locked-down
+        way to ask your account to run PM2, npm and git commands - and lets your dashboard, the CLI
+        and the Hub control nginx through the service. It is{" "}
+        <strong className="text-foreground">opt-in</strong> and{" "}
+        <strong className="text-foreground">never installed by install, repair, recover or update</strong>.
       </p>
       <p className="text-sm text-muted leading-relaxed mb-4">
-        Why it waits: the two accounts need a locked-down channel that only those two accounts can
-        use. Windows has the pieces for that, but Node cannot create such a channel on its own
-        without adding a native module, and a channel that any local account could read or take
-        over would be worse than no helper at all. The chosen design uses a Windows
-        PowerShell helper with a private pipe and a check on both sides. It will be built and
-        tested on a real Windows Server before it is published — not only in tests.
+        Without it, everything from the previous releases keeps working: the service reports the
+        PM2 account and refuses Hub process actions and deploys with the reason and the fix{" "}
+        <code className={C}>ezz operator install</code>, and status prints{" "}
+        <code className={C}>
+          Operator helper: not installed (optional) - install with ezz operator install from an
+          Administrator PowerShell
+        </code>
+        . A helper failure never breaks the service, domains, SSL or dashboards.
+      </p>
+      <CodeBlock lang="powershell" filename="Administrator PowerShell">{`ezz operator install          # install and start (Windows Server only)
+ezz operator install --dry-run # validate and print task XML; registers nothing
+ezz operator status
+ezz operator logs             # last 50 lines (--lines N)
+ezz operator start
+ezz operator stop
+ezz operator restart
+ezz operator uninstall        # removes the task and helper files only
+
+# status, logs and --dry-run need no elevation; install, start, stop,
+# restart and uninstall need an Administrator PowerShell. All accept --json.`}</CodeBlock>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        Install creates the private key and its verified ACL, copies the pipe host script, registers
+        the scheduled task <code className={C}>EasyDevOps-OperatorHelper</code> and waits for its
+        first ready status. The task runs as the recorded operator account with{" "}
+        <strong className="text-foreground">S4U</strong> (no password stored or asked for) and{" "}
+        <strong className="text-foreground">LeastPrivilege</strong> (not HighestAvailable), starts
+        at boot with one boot trigger, can also be started on demand, has no execution time limit
+        and restarts on failure. It runs the pinned runtime copy of Easy DevOps with the hidden{" "}
+        <code className={C}>_operator-helper</code> entry point.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        The scheduled task XML is written as <strong className="text-foreground">UTF-16 LE with a
+        BOM</strong> — <code className={C}>&lt;?xml version=&quot;1.0&quot; encoding=&quot;UTF-16&quot;?&gt;</code>{" "}
+        and <code className={C}>&lt;Task version=&quot;1.3&quot; ...&gt;</code> — which is the encoding{" "}
+        <code className={C}>schtasks.exe /Create /XML</code> reads. It is validated against the Task
+        Scheduler schema before registration (the deployment tests validate the generated XML against the
+        official Task Scheduler schema). <code className={C}>ezz operator install --dry-run</code> validates
+        and prints the task definition, account and launch target; it registers nothing and needs no
+        elevation (Windows Server only). If registration fails, the exact{" "}
+        <code className={C}>schtasks</code> output is printed, the generated XML is kept at{" "}
+        <code className={C}>C:\ProgramData\easy-devops\logs\operator-task-failed.xml</code> (no secrets —
+        only the task definition; <code className={C}>--json</code> returns{" "}
+        <code className={C}>failedXmlPath</code> and <code className={C}>output</code>), and nothing is
+        left half-installed: no key, no copied pipe-host script, no task and no recorded install, and
+        status stays &quot;not installed&quot;. A pre-existing helper&apos;s key, script and task are left
+        untouched. The dashboard&apos;s Settings → Service shows the helper state, the exact install command
+        and a copy button; the API is{" "}
+        <code className={C}>GET /api/service</code> (<code className={C}>operatorHelper</code>),{" "}
+        <code className={C}>POST /api/service/operator-helper/:action</code> and{" "}
+        <code className={C}>GET /api/service/operator-helper/logs</code>, and an action that needs
+        elevation answers <code className={C}>403 elevation_required</code> with{" "}
+        <code className={C}>ezz operator &lt;action&gt;</code> and{" "}
+        <code className={C}>Administrator PowerShell</code>.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        Existing helper installs keep working. Once installed, <code className={C}>ezz service repair</code>,{" "}
+        <code className={C}>ezz service recover</code> and the post-update step refresh the copied
+        pipe host script, the recorded version and the task XML/command when changed (writing the task XML
+        as UTF-16 LE with BOM), then restart the task and wait for the new version. A refresh failure is
+        only a warning ("Operator helper could not be refreshed: …; run ezz operator install from an
+        Administrator PowerShell") and never fails the service operation.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        <strong className="text-foreground">What it can run.</strong> Only a fixed allow-list, with
+        each argument passed separately and never through a shell:{" "}
+        <code className={C}>pm2</code> (list/status, save, resurrect, flush, start, start with a
+        config file, stop/restart/reload/delete a named app, reload with{" "}
+        <code className={C}>--update-env</code>, logs, version), <code className={C}>npm</code>{" "}
+        (version, view version, install pm2 globally, and deploy steps such as ci, install, run,
+        rebuild with safe flags), and <code className={C}>git</code> (version, ls-remote and the
+        deploy commands the engine uses, with the deploy-key environment). A deploy step command in{" "}
+        <code className={C}>ez.json</code> goes through the helper only when it parses as a simple{" "}
+        <code className={C}>npm</code>, <code className={C}>node</code> or{" "}
+        <code className={C}>git</code> command; anything else fails that deploy with a clear error.
+        Every pm2, npm and git command runs in a neutral working directory (your home directory, or
+        the temp directory), never the package, runtime or release folder.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        When the helper is reachable, authenticated, version-matched and its service channel is
+        fresh, Hub process actions, app-scoped deploy process control and Hub deploys work on
+        Windows Server through it. The helper also runs <code className={C}>pm2 save</code> after
+        every mutating pm2 command it performs. When "Restore PM2 apps after a server reboot" is on
+        (the default), its first start after an OS boot runs <code className={C}>pm2 resurrect</code>{" "}
+        and then <code className={C}>pm2 save</code> once, if PM2 is installed, its daemon is not
+        running and a non-empty saved dump exists. Later restarts never restore. The helper reports
+        its status every 10 seconds to{" "}
+        <code className={C}>&lt;dataDir&gt;/operator-helper/status.json</code> and logs to{" "}
+        <code className={C}>&lt;dataDir&gt;/logs/operator-helper.log</code>.
       </p>
       <p className="text-sm text-muted leading-relaxed mb-10">
-        Until then the refusals from 1.4.9 stay in place, with their reason and the next step. The
-        texts say the helper is planned for 1.4.11.
+        <code className={C}>ezz operator uninstall</code> ends and deletes the task and removes{" "}
+        <code className={C}>&lt;dataDir&gt;/operator-helper/</code> (key, script, status). It never
+        touches PM2 apps, nginx or certificates.
       </p>
 
+      <h2 id="pipe-host" className="text-xl font-bold mt-10 mb-4 text-foreground">
+        The PowerShell pipe host and its checks
+      </h2>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        Node cannot create a named pipe with the security Windows requires without a native module,
+        so the helper starts a small Windows PowerShell 5.1 pipe server,{" "}
+        <code className={C}>pipe-host.ps1</code>, copied to{" "}
+        <code className={C}>&lt;dataDir&gt;/operator-helper/pipe-host.ps1</code>. It is the security
+        boundary:
+      </p>
+      <ul className="list-disc pl-5 space-y-2 text-sm text-muted leading-relaxed mb-6">
+        <li>
+          <strong className="text-foreground">Private pipe with an explicit DACL.</strong> It creates{" "}
+          <code className={C}>\\.\pipe\easy-devops-operator-helper</code> with an explicit pipe
+          security descriptor: <code className={C}>SYSTEM</code> full control,{" "}
+          <code className={C}>Administrators</code> full control,{" "}
+          <code className={C}>NT SERVICE\EasyDevOps</code> read/write and the recorded operator SID
+          read/write. No <code className={C}>Users</code>, no <code className={C}>Everyone</code>.
+          It reads the DACL back and exits non-zero if it does not match. The first instance is
+          created with the anti-squatting flag, so another process cannot take the pipe name while
+          the helper runs.
+        </li>
+        <li>
+          <strong className="text-foreground">Client identity comes from Windows.</strong> For every
+          accepted connection the PowerShell host reads the client&apos;s impersonation name. The
+          service account is tagged as a <em>service</em> channel; the recorded operator account is
+          tagged as an <em>operator</em> channel; anything else is closed. The tag comes from the
+          PowerShell host, never from a message the client sends.
+        </li>
+        <li>
+          <strong className="text-foreground">It never interprets a message.</strong> It relays
+          newline-delimited JSON between pipe connections and the Node helper over stdio, framing
+          each line with its connection id. The Node side is the only code that parses commands.
+        </li>
+        <li>
+          <strong className="text-foreground">HMAC challenge and version handshake.</strong> On
+          connect the helper sends a hello with its version, protocol and a random nonce. The
+          service checks the protocol and its own package version; a mismatch closes the channel
+          and reports <code className={C}>version_mismatch</code> with the fix{" "}
+          <code className={C}>ezz service repair</code> (Administrator PowerShell). Both sides then
+          prove the shared key with HMAC-SHA256 challenges: the service sends{" "}
+          <code className={C}>client|nonceH|nonceS|version</code>, the helper answers{" "}
+          <code className={C}>helper|nonceS|nonceH|version</code>. A bad proof closes the channel.
+        </li>
+        <li>
+          <strong className="text-foreground">Key file locked down.</strong> The key is 32 random
+          bytes (hex) in <code className={C}>&lt;dataDir&gt;/operator-helper/helper.key</code>. Its
+          ACL is set with <code className={C}>icacls</code> (inheritance removed; SYSTEM and
+          Administrators full, the service account and operator SID read) and read back; on failure
+          nothing is registered. The key is never logged and never passed in argv - the pipe host
+          receives its path only.
+        </li>
+        <li>
+          <strong className="text-foreground">Operator sessions can ask for five nginx commands
+          only.</strong> Through an authenticated operator connection the pipe accepts only{" "}
+          <code className={C}>nginx-start</code>, <code className={C}>nginx-stop</code>,{" "}
+          <code className={C}>nginx-reload</code>, <code className={C}>nginx-restart</code> and{" "}
+          <code className={C}>nginx-test</code>, forwarded to the service connection. The service
+          accepts them only while <code className={C}>nginxManagedByService</code> is on (re-read on
+          every request) and executes them as the service account. If no service is connected the
+          answer is <code className={C}>service_unreachable</code> with the start instructions.
+        </li>
+      </ul>
+
+      <h2 id="enable-all" className="text-xl font-bold mt-10 mb-4 text-foreground">
+        Turn on every optional feature at once
+      </h2>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        Windows Server has five optional features that work together.{" "}
+        <code className={C}>ezz server status</code> (with <code className={C}>--json</code> for scripts)
+        prints each one on or off and whether all are on:
+      </p>
+      <ul className="list-disc pl-5 space-y-2 text-sm text-muted leading-relaxed mb-6">
+        <li>
+          <strong className="text-foreground">Operator helper</strong> — installed, running and the expected
+          version. It lets the service ask your account to run allow-listed PM2, npm and git commands, so the
+          Hub can control processes and deploys and service-owned nginx can reach the service.
+        </li>
+        <li>
+          <strong className="text-foreground">
+            <code className={C}>nginxManagedByService</code> — &quot;nginx is managed by the service&quot;
+          </strong>
+          . The service account starts, stops, restarts, reloads and tests nginx through the helper pipe, so
+          nginx is never signalled from the wrong account.
+        </li>
+        <li>
+          <strong className="text-foreground">
+            <code className={C}>nginxStartWithService</code> — &quot;Start nginx with the service&quot;
+          </strong>
+          . When the daemon starts and nginx is not running, it starts nginx as the service account; it
+          applies only while &quot;nginx is managed by the service&quot; is on.
+        </li>
+        <li>
+          <strong className="text-foreground">nginx owner</strong> — nginx is running and owned by{" "}
+          <code className={C}>NT SERVICE\EasyDevOps</code>. When nginx runs under another account, the owner
+          fix stops it for a few seconds, starts it under the service and verifies the new owner.
+        </li>
+        <li>
+          <strong className="text-foreground">nginx Startup entries</strong> — no nginx Startup shortcut,
+          script, scheduled task or service is found. Cleanup moves shortcuts and scripts to{" "}
+          <code className={C}>&lt;dataDir&gt;/nginx-backups/startup/&lt;YYYY-MM-DD&gt;/</code> (copy, verify,
+          remove — never delete) and exports and disables tasks and services.
+        </li>
+      </ul>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        <code className={C}>ezz server enable-all</code> shows a summary of what it will do — including
+        &quot;sites down a few seconds&quot; for the owner fix — and asks for confirmation. In a script use{" "}
+        <code className={C}>--confirm</code>; <code className={C}>--yes</code> never confirms this action. It
+        needs an Administrator PowerShell and runs four independent steps, printing{" "}
+        <code className={C}>ok</code>, <code className={C}>skipped</code> or <code className={C}>failed</code>{" "}
+        and a <code className={C}>fix</code> for each: install and start the operator helper; turn on both
+        nginx settings; apply the owner fix when nginx runs under another account; and move nginx Startup
+        shortcuts/scripts to the backup folder (tasks and services are exported and disabled). Steps that are
+        already on or have nothing to change are skipped. A failed step never undoes or blocks the others and
+        never breaks the service. <code className={C}>--json</code> prints the same per-step result.
+      </p>
+      <CodeBlock lang="powershell" filename="Administrator PowerShell">{`ezz server status [--json]        # each of the five features on/off, and whether all are on
+ezz server enable-all            # summary + confirmation, then the four independent steps
+ezz server enable-all --confirm  # in a script; --yes never confirms this action
+ezz server enable-all --json --confirm
+
+# undo: restore the 1.4.11 state (summary + confirmation first)
+ezz server enable-all --undo --confirm`}</CodeBlock>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        The same actions live in the dashboard at Settings → General → Background service card →{" "}
+        <strong className="text-foreground">Windows Server features</strong>: it shows each feature&apos;s
+        state and has <strong className="text-foreground">Enable all Windows Server features</strong> and{" "}
+        <strong className="text-foreground">Undo all</strong>, with the same summary in a confirmation dialog
+        and the same per-step results and fixes. The dashboard does not elevate itself; when not elevated it
+        shows the exact command <code className={C}>ezz server enable-all --confirm</code> or{" "}
+        <code className={C}>ezz server enable-all --undo --confirm</code> for an Administrator PowerShell.
+        The API (contract 2.21.0) is <code className={C}>GET /api/server/features</code>,{" "}
+        <code className={C}>POST /api/server/features/enable-all</code> and{" "}
+        <code className={C}>POST /api/server/features/undo</code>; the action log ids are{" "}
+        <code className={C}>server.enable-all</code> and <code className={C}>server.undo</code>.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        A paired Hub receives the feature state as <code className={C}>service:state.serverFeatures</code>{" "}
+        (each feature&apos;s state plus the <code className={C}>enableAll</code> and{" "}
+        <code className={C}>undo</code> capabilities) and can run the same action through{" "}
+        <code className={C}>hub:serverFeatures</code> under the grantable{" "}
+        <code className={C}>system.serverFeatures</code> permission in the System group. On Linux and
+        Windows Personal every server entry point says the features are not needed and changes nothing.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        <strong className="text-foreground">
+          Undo: <code className={C}>ezz server enable-all --undo --confirm</code>
+        </strong>{" "}
+        shows its own summary, asks for confirmation, and restores the 1.4.11 state: it restores the entries
+        recorded in <code className={C}>&lt;dataDir&gt;/nginx-backups/startup/restore-manifest.json</code>{" "}
+        (shortcut and script bytes verified back to their Startup folders, tasks re-created from exported
+        XML, services restored to their previous start type), hands nginx back to your account when it is
+        service-owned (sites down a few seconds), turns both nginx settings off, and uninstalls the operator
+        helper. Each step is independent and skipped when there is nothing to undo. It never touches PM2
+        apps, nginx config or certificates.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        <strong className="text-foreground">Or turn features on one at a time.</strong>{" "}
+        <code className={C}>ezz operator install</code> (and <code className={C}>status</code> /{" "}
+        <code className={C}>uninstall</code>) manages the helper; the two switches in Settings → Service (or{" "}
+        <code className={C}>ezz nginx owner-fix --confirm</code>) move nginx to the service; and{" "}
+        <code className={C}>ezz nginx startup-cleanup --confirm</code> moves the Startup entries.
+      </p>
+      <div className="mb-10 rounded-xl border border-amber-500/20 bg-amber-500/[0.06] p-5 text-sm">
+        <div className="mb-1 font-mono text-[10px] uppercase tracking-[0.16em] text-amber-500">note</div>
+        <p className="text-muted leading-relaxed">
+          The owner fix stops nginx for a few seconds, and undo hands it back with a brief stop too. Both
+          ask for confirmation first; <code className={C}>--yes</code> never confirms{" "}
+          <code className={C}>server enable-all</code> (with or without <code className={C}>--undo</code>).
+        </p>
+      </div>
+
       <h2 id="what-works" className="text-xl font-bold mt-10 mb-4 text-foreground">
-        What works today
+        What works on Windows Server
       </h2>
       <p className="text-sm text-muted leading-relaxed mb-4">
         Nothing is silently missing. Easy DevOps tells you what it cannot do instead of creating a
@@ -113,7 +467,7 @@ export default function WindowsServerPage() {
         <thead>
           <tr>
             <th className="text-left py-2.5 px-4 text-[11px] font-bold uppercase tracking-wider text-muted border-b border-border">Action</th>
-            <th className="text-left py-2.5 px-4 text-[11px] font-bold uppercase tracking-wider text-muted border-b border-border">Today on Windows Server</th>
+            <th className="text-left py-2.5 px-4 text-[11px] font-bold uppercase tracking-wider text-muted border-b border-border">On Windows Server</th>
             <th className="text-left py-2.5 px-4 text-[11px] font-bold uppercase tracking-wider text-muted border-b border-border">What to do</th>
           </tr>
         </thead>
@@ -125,87 +479,243 @@ export default function WindowsServerPage() {
           </tr>
           <tr className="bg-primary/[0.015]">
             <td className="py-3 px-4 text-foreground font-medium whitespace-nowrap">Sites, SSL, nginx, deploys from the local dashboard</td>
-            <td className="py-3 px-4 text-muted text-xs leading-relaxed">Work as the operator account, because the service and your account share the database and folders.</td>
-            <td className="py-3 px-4 text-muted text-xs leading-relaxed">Nothing, once 1.4.10 folder access is applied — see below.</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed">Work as the operator account, because the service and your account share the database and folders; nginx reloads need service-owned nginx when nginx runs as another account.</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed">Run <code className={C}>ezz service repair</code> once if status asks for folder access, and see the nginx owner section above.</td>
           </tr>
           <tr>
-            <td className="py-3 px-4 text-foreground font-medium whitespace-nowrap">Hub process actions</td>
-            <td className="py-3 px-4 text-muted text-xs leading-relaxed">Refused with <code className={C}>service_account</code> before any <code className={C}>pm2</code> runs. The message names the account that owns PM2 and says the helper is planned for 1.4.11.</td>
-            <td className="py-3 px-4 text-muted text-xs leading-relaxed">Manage the apps on the server as that account, or wait for 1.4.11.</td>
+            <td className="py-3 px-4 text-foreground font-medium whitespace-nowrap">Hub process actions and deploy process control</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed">Work when the operator helper is installed, running, authenticated and version-matched. Otherwise refused with <code className={C}>service_account</code> before any <code className={C}>pm2</code> runs, and the fix names <code className={C}>ezz operator install</code>.</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed">Install the helper from an Administrator PowerShell (<code className={C}>ezz operator install</code>), or manage the apps on the server as that account.</td>
           </tr>
           <tr className="bg-primary/[0.015]">
             <td className="py-3 px-4 text-foreground font-medium whitespace-nowrap">Hub deploys</td>
-            <td className="py-3 px-4 text-muted text-xs leading-relaxed">Refused the same way before the deploy lock, run record or release folder is created. A refused deploy leaves nothing behind.</td>
-            <td className="py-3 px-4 text-muted text-xs leading-relaxed">Deploy from the local dashboard as the account that owns PM2, or run <code className={C}>ezz deploy run &lt;app&gt;</code> from your terminal.</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed">Work through the helper when it is usable; otherwise refused before the deploy lock, run record or release folder is created, leaving nothing behind.</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed">Install the helper, or deploy from the local dashboard as the account that owns PM2 / run <code className={C}>ezz deploy run &lt;app&gt;</code> in your terminal.</td>
           </tr>
           <tr>
             <td className="py-3 px-4 text-foreground font-medium whitespace-nowrap">Hub nginx, SSL and config actions</td>
-            <td className="py-3 px-4 text-muted text-xs leading-relaxed">Work through the service account, as they did in 1.4.9.</td>
-            <td className="py-3 px-4 text-muted text-xs leading-relaxed">Nothing.</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed">Work through the service account. With service-managed nginx on, the service also controls nginx.</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed">Nothing, unless nginx is owned by another account — then run the owner fix.</td>
+          </tr>
+          <tr className="bg-primary/[0.015]">
+            <td className="py-3 px-4 text-foreground font-medium whitespace-nowrap">Restore PM2 apps after reboot</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed">Applies through the installed helper on its first start after an OS boot: <code className={C}>pm2 resurrect</code> then <code className={C}>pm2 save</code> once. Without the helper it still waits for you to sign in.</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed">Install the helper and keep Settings → General → "Restore PM2 apps after a server reboot" on (default). Run <code className={C}>pm2 save</code> after changing your app list.</td>
           </tr>
         </tbody>
       </table>
       <p className="text-sm text-muted leading-relaxed mb-10">
         On Linux and in Windows Personal mode the daemon and the operator are the same account, so
-        there is no helper to wait for. PM2, deploys and Hub process actions work through the Hub
-        there today.
+        there is no helper to install. PM2, deploys and Hub process actions work through the Hub
+        there directly.
       </p>
 
-      <h2 id="whats-new" className="text-xl font-bold mt-10 mb-4 text-foreground">
-        What 1.4.10 changes on Windows Server
+      <h2 id="elevation" className="text-xl font-bold mt-10 mb-4 text-foreground">
+        Which actions need an elevated Administrator
       </h2>
       <p className="text-sm text-muted leading-relaxed mb-4">
-        Before 1.4.10 the service could reach the nginx and SSL folders, but your non-elevated
-        account could not always write them, and certificate keys renewed by the daemon could not be
-        read by your account. In 1.4.10:
+        Everyday CLI use, the local dashboard, reading status and logs, and writing nginx or SSL
+        files need no elevation (once folder access is applied). These Windows Server actions need
+        an <strong className="text-foreground">Administrator PowerShell</strong>:
+      </p>
+      <table className="w-full text-sm border-collapse mb-6">
+        <thead>
+          <tr>
+            <th className="text-left py-2.5 px-4 text-[11px] font-bold uppercase tracking-wider text-muted border-b border-border">Action</th>
+            <th className="text-left py-2.5 px-4 text-[11px] font-bold uppercase tracking-wider text-muted border-b border-border">Elevation on Windows Server</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td className="py-3 px-4 text-foreground font-medium align-top">Service install, repair, recover, uninstall</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">Administrator PowerShell — one UAC consent, no password. The installer raises it for the service step.</td>
+          </tr>
+          <tr className="bg-primary/[0.015]">
+            <td className="py-3 px-4 text-foreground font-medium align-top"><code className={C}>ezz operator install|start|stop|restart|uninstall</code></td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">Administrator PowerShell. <code className={C}>ezz operator status</code>, <code className={C}>ezz operator logs</code> and <code className={C}>ezz operator install --dry-run</code> need no elevation.</td>
+          </tr>
+          <tr>
+            <td className="py-3 px-4 text-foreground font-medium align-top"><code className={C}>ezz server enable-all [--undo]</code></td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">Administrator PowerShell; <code className={C}>--confirm</code> in a script and <code className={C}>--yes</code> never confirms it. <code className={C}>ezz server status</code> needs no elevation.</td>
+          </tr>
+          <tr className="bg-primary/[0.015]">
+            <td className="py-3 px-4 text-foreground font-medium align-top"><code className={C}>ezz nginx owner-fix</code>, <code className={C}>ezz nginx startup-cleanup</code></td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">Administrator PowerShell. Both ask for confirmation first (<code className={C}>--confirm</code> in a script; <code className={C}>--yes</code> never confirms them).</td>
+          </tr>
+          <tr>
+            <td className="py-3 px-4 text-foreground font-medium align-top"><code className={C}>ezz update</code>, Settings → Update, <code className={C}>ezz runtime update</code></td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">Administrator PowerShell. The dashboard does not start an update from a non-elevated Server-mode session; it shows the command.</td>
+          </tr>
+          <tr className="bg-primary/[0.015]">
+            <td className="py-3 px-4 text-foreground font-medium align-top"><code className={C}>ezz service start|stop|restart</code></td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">No — the installing account is granted start, stop and query on the service.</td>
+          </tr>
+          <tr>
+            <td className="py-3 px-4 text-foreground font-medium align-top"><code className={C}>ezz service status</code>, <code className={C}>ezz service logs</code>, everyday CLI and dashboard</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">No — your account has Modify on the data directory from install or repair.</td>
+          </tr>
+          <tr className="bg-primary/[0.015]">
+            <td className="py-3 px-4 text-foreground font-medium align-top">Writing nginx configs and certificates</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">No, once folder access is applied: install, repair and update grant your account access to the nginx and SSL folders and make new keys readable by your account.</td>
+          </tr>
+        </tbody>
+      </table>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        The elevated window still clears inherited environment variables so they cannot affect an elevated
+        Node process, but it now loads the full normal Windows Machine environment and resolves standard
+        folders with <code className={C}>[Environment]::GetFolderPath</code> and guarded fallbacks. It skips
+        any path that cannot be resolved and builds <code className={C}>PSModulePath</code> only from
+        resolved folders, so it never fails on a missing folder variable and the old{" "}
+        <code className={C}>
+          Join-Path : Cannot bind argument to parameter &apos;Path&apos; because it is null.
+        </code>{" "}
+        error at the <code className={C}>PSModulePath</code> line is gone. The same prologue runs in the
+        elevated service-install body, and the nginx download/extract commands no longer use an unchecked{" "}
+        <code className={C}>$env:TEMP</code>.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-10">
+        From a normal PowerShell a terminal command offers{" "}
+        <code className={C}>Relaunch as administrator?</code> (one UAC prompt, no password); in a
+        script or CI it prints the exact command and exits. The full rules and the relaunch prompt
+        are on the{" "}
+        <a href="/docs/service#administrator-rights" className="text-primary hover:underline">
+          Background Service
+        </a>{" "}
+        page.
+      </p>
+
+      <h2 id="startup-folder" className="text-xl font-bold mt-10 mb-4 text-foreground">
+        Remove nginx from the Windows Startup folder
+      </h2>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        A shortcut or script in a Windows Startup folder is how nginx often ends up owned by your
+        account or started at sign-in. It competes with the Easy DevOps service for port 80/443 and
+        produces the Access-denied reload problem. Easy DevOps never deletes these files. It
+        detects them (see the owner section) and moves or disables them on request:
+      </p>
+      <CodeBlock lang="powershell" filename="Administrator PowerShell">{`# see the owner and every Startup entry, task or service that mentions nginx
+ezz nginx status
+ezz service status
+
+# move Startup shortcuts/scripts to <dataDir>/nginx-backups/startup/<date>/,
+# export task XML / service config and disable those entries (confirm first)
+ezz nginx startup-cleanup --confirm
+
+# move nginx under the Easy DevOps service (stops nginx briefly; confirm first)
+ezz nginx owner-fix --confirm
+
+# or turn the settings on in the dashboard: Settings -> Service
+#   "nginx is managed by the service"
+#   "Start nginx with the service" (only with the first)`}</CodeBlock>
+      <p className="text-sm text-muted leading-relaxed mb-10">
+        After cleanup, use the service to start nginx at boot (<code className={C}>nginxStartWithService</code>)
+        or an nginx installation that runs as a service managed by Easy DevOps. Do not keep a
+        Startup-folder nginx alongside the service-managed one.
+      </p>
+
+      <h2 id="saved-changes" className="text-xl font-bold mt-10 mb-4 text-foreground">
+        Saved changes not applied yet
+      </h2>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        Every nginx config write is backed up, written, tested with{" "}
+        <code className={C}>nginx -t</code> and reloaded. If the test passes but nginx does not take
+        the change - because the reload failed (for example Access denied because nginx belongs to
+        another account), the service could not be reached, or nginx is stopped - the tested file
+        stays on disk and the change is marked pending in{" "}
+        <code className={C}>&lt;dataDir&gt;/nginx-pending-apply.json</code>.
       </p>
       <ul className="list-disc pl-5 space-y-2 text-sm text-muted leading-relaxed mb-6">
         <li>
-          <strong className="text-foreground">Your account gets access to the nginx and SSL folders.</strong>{" "}
-          Install, repair, recover and the post-update step add one inherited Modify grant for your account
-          on the live <code className={C}>nginxDir</code> and <code className={C}>sslDir</code> from
-          Settings. The previous permissions are saved first and restored if the grant or its
-          read-back fails. Nothing is granted to Users or Everyone, and SYSTEM and Administrators keep
-          Full Control.
+          The dashboard shows a <strong className="text-foreground">Saved changes not applied
+          yet</strong> banner with a <strong className="text-foreground">Reload</strong> button on
+          Overview, Nginx, Domains and SSL.
         </li>
         <li>
-          <strong className="text-foreground">Certificate keys are readable by your account too.</strong>{" "}
-          Private keys keep their explicit, non-inherited list: SYSTEM, Administrators, the service
-          account and your account. The daemon renews a certificate and your
-          non-elevated dashboard can still use it.
+          <code className={C}>ezz service status</code> and <code className={C}>ezz nginx status</code>{" "}
+          print <code className={C}>Saved changes not applied yet - nginx has not reloaded them
+          (&lt;reason&gt;). Run: ezz nginx reload</code> with the first line of the reload error. The
+          Hub receives it as <code className={C}>service:state.pendingNginxApply</code>.
         </li>
         <li>
-          <strong className="text-foreground">If the folder grant fails, the service still works.</strong>{" "}
-          Install, repair and update complete and report the reason.{" "}
-          <code className={C}>ezz service status</code> shows{" "}
-          <code className={C}>Operator folder access: failed — …</code> and the fix: run{" "}
-          <code className={C}>ezz service repair</code> from an Administrator PowerShell.
+          The marker records the reason (<code className={C}>reload_failed</code>,{" "}
+          <code className={C}>nginx_stopped</code> or <code className={C}>service_unreachable</code>),
+          the detail, the files and the time. Any successful reload clears it.
         </li>
         <li>
-          <strong className="text-foreground">You are told at once if a folder is not accessible.</strong>{" "}
-          The CLI offers <code className={C}>Relaunch as administrator?</code> in a terminal, or
-          prints the exact fix in a script. The dashboard shows the elevation message instead of
-          failing silently. See{" "}
-          <a href="/docs/service#administrator-rights" className="text-primary hover:underline">
-            which actions need an elevated Administrator
-          </a>.
-        </li>
-        <li>
-          <strong className="text-foreground">The service account still never spawns PM2 or npm.</strong>{" "}
-          1.4.10 does not change that, and it does not create a second PM2. The boot-restore switch in
-          Settings → General is disabled on Windows Server for the same reason. The operator helper
-          is planned for 1.4.11.
+          If <code className={C}>nginx -t</code> itself fails, the previous bytes are restored and
+          nothing is left pending. See{" "}
+          <a href="/docs/troubleshooting#pending-nginx-apply" className="text-primary hover:underline">
+            Troubleshooting
+          </a>{" "}
+          for the fix.
         </li>
       </ul>
-      <CodeBlock lang="powershell" filename="Administrator PowerShell (only if status reports a failure)">{`ezz service status
-# Operator folder access: failed — ...
-ezz service repair`}</CodeBlock>
-      <p className="text-sm text-muted leading-relaxed mb-10">
+
+      <h2 id="whats-new" className="text-xl font-bold mt-10 mb-4 text-foreground">
+        Folder access and upgrade notes
+      </h2>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        Install, repair, recover and the post-update step add one inherited Modify grant for your
+        account on the live <code className={C}>nginxDir</code> and <code className={C}>sslDir</code>{" "}
+        from Settings. The previous permissions are saved first and restored if the grant or its
+        read-back fails. Nothing is granted to Users or Everyone, and SYSTEM and Administrators keep
+        Full Control. Certificate private keys keep their explicit, non-inherited list (SYSTEM,
+        Administrators, the service account) and add your account, so keys renewed by the daemon
+        stay readable by your non-elevated dashboard.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        If the folder grant or helper refresh fails, the service still starts and works; status
+        reports the reason and the fix: run <code className={C}>ezz service repair</code> from an
+        Administrator PowerShell as the account that runs Easy DevOps. Repair re-applies the data,
+        folder and key permissions, refreshes an installed operator helper, normalises stored
+        certificate paths and rewrites the service definition.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-4">
         A plain <code className={C}>npm i -g easy-devops</code> does not run the post-update step.
         Use <code className={C}>ezz update</code> from an Administrator PowerShell, or run{" "}
         <code className={C}>ezz service repair</code> once as administrator after installing a new
-        version.
+        version. On Windows, <code className={C}>ezz update</code> hands npm to a detached worker
+        that waits for the calling window to exit, writes{" "}
+        <code className={C}>update-status.json</code> and{" "}
+        <code className={C}>logs/update.log</code>, and the next <code className={C}>ezz</code>{" "}
+        start prints the result once — see{" "}
+        <a href="/docs/troubleshooting#updating-windows-ebusy" className="text-primary hover:underline">
+          Updating on Windows fails with EBUSY
+        </a>{" "}
+        if an open PM2 daemon or terminal blocks the package folder.
       </p>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        The operator helper task XML is now written as UTF-16 LE with a BOM and validated before
+        registration; existing helper installs keep working, and{" "}
+        <code className={C}>ezz service repair</code> refreshes an installed helper&apos;s task and version
+        when needed. <code className={C}>ezz operator install --dry-run</code> prints the task definition
+        and account without registering anything or needing elevation. Turning on all optional Windows
+        Server features with <code className={C}>ezz server enable-all --confirm</code> is opt-in, and{" "}
+        <code className={C}>--undo</code> restores the 1.4.11 state — see{" "}
+        <a href="#enable-all" className="text-primary hover:underline">
+          Turn on every optional feature at once
+        </a>{" "}
+        and, if an install reports a malformed task XML,{" "}
+        <a
+          href="/docs/troubleshooting#operator-task-xml-malformed"
+          className="text-primary hover:underline"
+        >
+          the troubleshooting entry
+        </a>
+        .
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-10">
+        The daemon runs a once-per-package-version nginx config upgrade on first start: managed
+        domain configs get the ACME challenge location on port 443 and an enabled catch-all gets the
+        challenge location on ports 80 and 443. Files are backed up, tested and reloaded; hand-edited
+        files are left alone.
+      </p>
+
+      <CodeBlock lang="powershell" filename="Administrator PowerShell (only if status reports a failure)">{`ezz service status
+# Operator folder access: failed - ...
+# Operator helper: failed - version mismatch ...
+# Nginx owner: <account> (not the service)
+ezz service repair`}</CodeBlock>
 
       <div className="mt-3 rounded-xl border border-border bg-surface p-5 text-sm">
         <div className="mb-1 font-mono text-[10px] uppercase tracking-[0.16em] text-primary">related</div>
@@ -216,6 +726,10 @@ ezz service repair`}</CodeBlock>
           ·{" "}
           <a href="/docs/pm2-windows-server" className="text-primary hover:underline">
             PM2 on Windows Server
+          </a>{" "}
+          ·{" "}
+          <a href="/docs/troubleshooting#nginx-access-denied" className="text-primary hover:underline">
+            nginx reload Access is denied
           </a>{" "}
           ·{" "}
           <a href="/docs/troubleshooting#version-drift" className="text-primary hover:underline">

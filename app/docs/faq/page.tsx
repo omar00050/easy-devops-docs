@@ -72,7 +72,47 @@ const faqSchemaData = [
   },
   {
     question: "Why does the dashboard warn that PM2 is not installed?",
-    answer: "PM2 runs your deployed apps and the apps you start yourself; Easy DevOps itself is a native service and works without it. Install it with npm install -g pm2, accept the installer's offer, or press Install PM2 on the dashboard's Deployments page — the same command in every case, into your own npm prefix and default PM2_HOME. On a Windows Server the service runs as NT SERVICE\\EasyDevOps and cannot use your PM2; see PM2 on Windows Server for what the Hub shows and what still manages the apps.",
+    answer: "PM2 runs your deployed apps and the apps you start yourself; Easy DevOps itself is a native service and works without it. Install it with npm install -g pm2, accept the installer's offer, or press Install PM2 on the dashboard's Deployments page — the same command in every case, into your own npm prefix and default PM2_HOME. On a Windows Server the service runs as NT SERVICE\\EasyDevOps and cannot use your PM2 directly; install the optional operator helper (ezz operator install, Administrator PowerShell) so the Hub and boot restore can use your PM2, or see PM2 on Windows Server for what still manages the apps.",
+  },
+  {
+    question: "Updating on Windows fails with EBUSY on npm\\node_modules\\easy-devops. What now?",
+    answer: "The old version is intact and nothing changed. Windows locks files in the package folder, usually because the PM2 God Daemon or a lingering ezz/dashboard window has its working directory or a loaded module there. Easy DevOps lists the blocking processes with their fixes and never kills them. Run cd C:\\ && pm2 save && pm2 update, close any listed ezz/dashboard window, then run npm install -g easy-devops@<version>. Run ezz service repair only if the service is not running. The failed run is recorded in update-status.json and logs/update.log; the next ezz start prints a one-time summary.",
+  },
+  {
+    question: "What is the operator helper on Windows Server?",
+    answer: "An optional Windows Server scheduled task (EasyDevOps-OperatorHelper) that runs as your operator account with S4U (no password stored), least privilege and a boot trigger. It accepts only a fixed allow-list of pm2, npm and git commands over a private, authenticated pipe whose PowerShell 5.1 host checks the client's Windows identity. Install it with ezz operator install from an Administrator PowerShell; it is never installed by install, repair or update, and a helper failure never breaks the service. It lets the Hub and boot restore use your PM2 and lets service-owned nginx be controlled through the service. Manage it with ezz operator status|start|stop|restart|logs|uninstall.",
+  },
+  {
+    question: "Why does nginx reload fail with Access is denied on Windows Server?",
+    answer: "On Windows nginx is signalled through a named event. If nginx was started from the Startup folder or as SYSTEM, the Easy DevOps service account cannot open that object, so renewal or config reloads fail with OpenEvent(...) failed (5: Access is denied). From an Administrator PowerShell run ezz nginx startup-cleanup --confirm to move Startup entries to the backup folder, then ezz nginx owner-fix --confirm (or turn on Settings → Service → 'nginx is managed by the service' and 'Start nginx with the service'). The owner fix stops nginx briefly, starts it under the service and restores the previous state on failure.",
+  },
+  {
+    question: 'What does "The nginx file does not match this domain\'s settings" mean?',
+    answer: "The managed nginx file differs from what the stored settings would generate. The dashboard and API show the diff and a Rewrite from settings action; CLI: ezz domains rewrite <name>; Hub: rewrite. A rewrite backs up, writes, tests with nginx -t and reloads. A failed test restores the old file; a passed test whose reload fails keeps the tested file as 'Saved changes not applied yet' until ezz nginx reload succeeds. A hand-edited file needs confirmation or --overwrite.",
+  },
+  {
+    question: "Why does Cloudflare show 520, 521, 522 or 525 while adding a domain?",
+    answer: "Those are Cloudflare origin errors: 520 no/empty response (often the old catch-all closing the challenge path), 521 origin refused/down, 522 timeout, 525 TLS handshake failed (the catch-all rejects TLS for unknown names). The catch-all now keeps /.well-known/acme-challenge/ open on ports 80 and 443, so a new domain behind Cloudflare can get its first certificate. For 525 use the HTTP-01 challenge on port 80 (turn off Cloudflare 'Always Use HTTPS' while issuing) or add the domain's config first.",
+  },
+  {
+    question: "Why does saving a Cloudflare domain warn about a redirect loop?",
+    answer: "The domain is marked behind Cloudflare with the HTTP → HTTPS redirect on, and the save returns a non-fatal cloudflare_redirect_loop warning. If Cloudflare's SSL/TLS encryption mode is Flexible, Cloudflare talks HTTP to this server while nginx redirects HTTP to HTTPS, which loops. Set Cloudflare's SSL/TLS mode to Full (strict).",
+  },
+  {
+    question: "Why does renewing a certificate say 'not used'?",
+    answer: "No enabled domain has SSL on for that certificate and no active nginx file references its files. Easy DevOps skips it with 'not used: SSL is off for this domain (or no file uses it)' instead of spending Let's Encrypt's failure budget. It is a note, not a failure: no failure alert is sent and an older failed state is cleared. Enable SSL on the domain or point the config at the managed certificate (Take over with Easy DevOps for an outside path), then renew again.",
+  },
+  {
+    question: "What are unmanaged certificates and what does Take over do?",
+    answer: "An unmanaged certificate is referenced by an active nginx file but stored outside sslDir, for example C:/certbot/live/example.com. Easy DevOps lists them with ezz ssl unmanaged (and on the SSL page) and does not renew them. Take over with Easy DevOps (ezz ssl take-over <file|domain> --confirm, or the dashboard button) issues a managed certificate for the name through the normal issue path, then points the nginx file at the managed files with backup, nginx -t, reload and restore on failure. An issuance failure changes nothing.",
+  },
+  {
+    question: 'Why does "conflicting server name" appear in nginx -t warnings?',
+    answer: "Two nginx files define the same server_name on the same port; nginx uses the first loaded file and ignores later ones. Warnings never fail the config test and are shown separately. Run ezz nginx conflicts to see the files, then ezz nginx conflicts resolve <name> <file> --confirm to move a non-winning legacy duplicate (such as a leftover certbot config) to <nginxDir>/conf/easy-devops-backup/<date>/ — it is never deleted, and nginx is tested and reloaded. A managed duplicate is refused; edit or delete that domain in Easy DevOps instead.",
+  },
+  {
+    question: 'The Hub says "Reject unknown domains" needs a newer Easy DevOps. Why?',
+    answer: "The Hub's control needs the agent capability added in Easy DevOps 1.4.11 (capabilities.manage and challengePath in nginx:status). The Hub side already handles the check: without the capability it disables the switch and shows 'Needs Easy DevOps 1.4.11 or later on this server.' Update Easy DevOps on the server, then try again.",
   },
 ];
 

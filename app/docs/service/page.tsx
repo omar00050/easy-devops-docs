@@ -6,8 +6,8 @@ import CodeBlock from "@/components/CodeBlock";
 export const metadata: Metadata = {
   title: "Background Service",
   description:
-    "The Easy DevOps native service: what the daemon does, how to install, inspect and repair it on Linux and Windows, the pinned Node runtime, and where its logs live.",
-  keywords: ["Easy DevOps service", "systemd easy-devops", "Windows service DevOps", "background daemon", "pinned Node runtime"],
+    "The Easy DevOps native service: what the daemon does, how to install, inspect and repair it on Linux and Windows, what status prints, which actions need an Administrator, the pinned Node runtime, and where its logs live.",
+  keywords: ["Easy DevOps service", "systemd easy-devops", "Windows service DevOps", "background daemon", "operator helper", "pinned Node runtime"],
   alternates: { canonical: "/docs/service" },
   openGraph: {
     type: "article",
@@ -34,7 +34,7 @@ const actions = [
   { action: "stop", desc: "Stop it until the next boot or logon. Use this before maintenance." },
   { action: "restart", desc: "Stop and start in one step." },
   { action: "logs", desc: "Print recent output and error lines from the service log." },
-  { action: "repair", desc: "Reinstall the service definition without touching data or certificates — for when an interrupted update left it broken." },
+  { action: "repair", desc: "Reinstall the service definition without touching data or certificates — refreshes the runtime, re-applies folder and key permissions, refreshes an already-installed operator helper and normalises stored certificate paths." },
   { action: "uninstall", desc: "Remove the service definition. The data directory and every certificate stay where they are." },
 ];
 
@@ -121,6 +121,19 @@ ezz service restart`}</CodeBlock>
         </tbody>
       </table>
 
+      <h3 id="status-lines" className="text-base font-bold mt-8 mb-3 text-foreground">What service status shows</h3>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        Besides whether the service is installed and running, <code className={C}>ezz service status</code>{" "}
+        prints the lines that need action, each with its fix:
+      </p>
+      <ul className="list-disc pl-5 space-y-1.5 text-sm text-muted leading-relaxed mb-6">
+        <li><strong className="text-foreground">Operator folder access</strong> — <code className={C}>ok</code> or <code className={C}>failed - &lt;reason&gt;</code> on Windows Server.</li>
+        <li><strong className="text-foreground">Operator helper</strong> — <code className={C}>not installed (optional)</code>, <code className={C}>running (v…)</code>, <code className={C}>stopped</code> or <code className={C}>failed</code> with the reason and fix; a version mismatch names <code className={C}>ezz service repair</code>.</li>
+        <li><strong className={C}>Nginx owner</strong> — the account running nginx, or <code className={C}>not running</code>, plus one <code className={C}>Nginx startup entry:</code> line per Startup shortcut/script, task or service that mentions nginx.</li>
+        <li><strong className={C}>Saved changes not applied yet</strong> — nginx has not reloaded a tested config change; the line gives the reason and <code className={C}>ezz nginx reload</code>.</li>
+        <li><strong className={C}>Certificate renewals: N failing</strong> — the failing domain and its reason, shown even without a notification channel.</li>
+      </ul>
+
       <h3 id="platforms" className="text-base font-bold mt-8 mb-3 text-foreground">How each platform runs it</h3>
       <table className="w-full text-sm border-collapse mb-10">
         <thead>
@@ -156,13 +169,15 @@ ezz service restart`}</CodeBlock>
         reboot. Later restarts never restore, so apps you stopped stay stopped. It can be turned off
         in Settings → General or with <code className={C}>ezz processes boot-restore off</code>. On
         Windows Server it runs as <code className={C}>NT SERVICE\EasyDevOps</code>, a different
-        account from the one that owns PM2, so it reports that PM2 rather than using it and the
-        boot-restore switch is disabled — see{" "}
+        account from the one that owns PM2, so without the optional operator helper it reports that
+        PM2 rather than using it. With the helper installed, the helper runs <code className={C}>pm2 resurrect</code>{" "}
+        and <code className={C}>pm2 save</code> once on its first start after an OS boot when the
+        boot-restore setting is on. See{" "}
         <a href="/docs/pm2-windows-server" className="text-primary hover:underline">
           PM2 on Windows Server
         </a>{" "}
-        for what the Hub then shows, what still manages the apps, and the reboot behaviour on every
-        platform.
+        for what the Hub shows and allows or refuses, what still manages the apps, and the reboot
+        behaviour on every platform.
       </p>
 
       <h2 id="administrator-rights" className="text-xl font-bold mt-10 mb-4 text-foreground">
@@ -215,8 +230,24 @@ ezz service restart`}</CodeBlock>
           <tr className="bg-primary/[0.015]">
             <td className="py-3 px-4 text-foreground font-medium align-top">Writing nginx configs and certificates</td>
             <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">The account that owns the folders, or <code className={C}>sudo</code>; the one-time setup in Settings → Linux Permissions hands the folders over.</td>
-            <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">No, once 1.4.10 folder access is applied: install, repair and update grant your account access to the nginx and SSL folders and make new keys readable by your account.</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">No, once folder access is applied: install, repair and update grant your account access to the nginx and SSL folders and make new keys readable by your account.</td>
             <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">No elevation; the folders belong to you.</td>
+          </tr>
+          <tr>
+            <td className="py-3 px-4 text-foreground font-medium align-top">
+              <code className={C}>ezz operator install|uninstall|start|stop|restart</code> (optional operator helper)
+            </td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">Not available — Windows Server only.</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">Administrator PowerShell. The helper is opt-in and never installed by service install, repair, recover or update. <code className={C}>ezz operator status</code> and <code className={C}>ezz operator logs</code> need no elevation.</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">Not available.</td>
+          </tr>
+          <tr className="bg-primary/[0.015]">
+            <td className="py-3 px-4 text-foreground font-medium align-top">
+              <code className={C}>ezz nginx owner-fix</code>, <code className={C}>ezz nginx startup-cleanup</code>
+            </td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">Not applicable — service ownership is Windows Server only.</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">Administrator PowerShell when stopping the foreign nginx or moving Startup entries needs it. Both ask for confirmation (or <code className={C}>--confirm</code>; <code className={C}>--yes</code> never confirms them).</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed align-top">Not applicable.</td>
           </tr>
         </tbody>
       </table>
@@ -309,17 +340,18 @@ This needs administrator rights. Relaunch as administrator? (Y/n)
 
       <p className="text-sm text-muted leading-relaxed mb-4">
         Both service rights go to the account that ran install or repair, matched by SID rather than
-        by name: start, stop and query on the service, and Modify on the data directory. Since 1.4.10
-        the same account also gets Modify on the live nginx and SSL folders, and read access to
-        certificate private keys. Nothing else is granted — that account still cannot change the
-        service&apos;s configuration or delete it, and the rights are never given to{" "}
+        by name: start, stop and query on the service, and Modify on the data directory. The same
+        account also gets Modify on the live nginx and SSL folders, and read access to certificate
+        private keys. Nothing else is granted — that account still cannot change the service&apos;s
+        configuration or delete it, and the rights are never given to{" "}
         <code className={C}>Users</code> or <code className={C}>Everyone</code>.{" "}
         <code className={C}>ezz service status</code> shows the start and stop right on its{" "}
         <code className={C}>Without admin</code> line and{" "}
         <code className={C}>Operator folder access: ok</code> (or the failure and the repair command)
-        on Windows Server. An install made before 1.4.3 gets the service and data rights by running{" "}
-        <code className={C}>ezz service repair</code> once as administrator; an install made before
-        1.4.10 gets the folder access the same way.
+        on Windows Server. An older install gets the service, data and folder rights by running{" "}
+        <code className={C}>ezz service repair</code> once as administrator. Repair also refreshes
+        an already-installed operator helper (it never installs one), normalises stored certificate
+        paths to forward slashes and rewrites the service definition.
       </p>
       <p className="text-sm text-muted leading-relaxed mb-4">
         The runtime directory (<code className={C}>C:\ProgramData\easy-devops\runtime</code>) and the
@@ -333,10 +365,27 @@ This needs administrator rights. Relaunch as administrator? (Y/n)
         data in <code className={C}>C:\ProgramData</code> your account keeps access, so the CLI still
         works; <code className={C}>--purge</code> removes the folder.
       </p>
-      <p className="text-sm text-muted leading-relaxed mb-8">
+      <p className="text-sm text-muted leading-relaxed mb-4">
         Dashboard <strong className="text-foreground">Settings &gt; Update</strong> in Server mode does
         not start an update from a non-elevated dashboard. It shows that updating needs{" "}
         <code className={C}>ezz update</code> from an Administrator PowerShell, with a copy button.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-8">
+        On Windows, an update runs in a detached worker. After the pre-update checks and service
+        stop, the caller writes a handoff record to{" "}
+        <code className={C}>&lt;dataDir&gt;/update-status.json</code> and starts the worker, then
+        exits so the package folder is free. The worker waits for that caller to exit, runs the npm
+        install in a neutral working directory, completes the post-update step, starts and verifies
+        the service, writes every phase to <code className={C}>update-status.json</code> and{" "}
+        <code className={C}>&lt;dataDir&gt;/logs/update.log</code>, and rolls back on failure. The
+        next <code className={C}>ezz</code> start prints a one-time summary of the finished CLI
+        update (from → to, result, reason, log path). If the worker cannot start, the update falls
+        back to the in-process path. A blocked npm step lists the processes holding the package
+        folder and leaves the old version intact — see{" "}
+        <a href="/docs/troubleshooting#updating-windows-ebusy" className="text-primary hover:underline">
+          Updating on Windows fails with EBUSY
+        </a>
+        .
       </p>
 
       <h2 id="runtime" className="text-xl font-bold mt-10 mb-4 text-foreground">
@@ -369,6 +418,15 @@ ezz runtime update   # move the service to a newer Node, with rollback`}</CodeBl
 # foreground, no web port. Ctrl+C to stop.
 # Refuses to start a second copy — the single-instance lock is held
 # by the installed service while it runs.`}</CodeBlock>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        On Windows Server, the optional operator helper has its own log:{" "}
+        <code className={C}>&lt;dataDir&gt;/logs/operator-helper.log</code>, printed by{" "}
+        <code className={C}>ezz operator logs</code> (last 50 lines, or{" "}
+        <code className={C}>--lines N</code>). Updates write{" "}
+        <code className={C}>&lt;dataDir&gt;/logs/update.log</code> and the result record in{" "}
+        <code className={C}>&lt;dataDir&gt;/update-status.json</code>. Pending nginx changes live
+        in <code className={C}>&lt;dataDir&gt;/nginx-pending-apply.json</code>.
+      </p>
 
       <div className="rounded-xl border border-border bg-surface p-5 text-sm">
         <div className="mb-1 font-mono text-[10px] uppercase tracking-[0.16em] text-primary">repair</div>

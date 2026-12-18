@@ -6,8 +6,8 @@ import DocPage from "@/components/DocPage";
 export const metadata: Metadata = {
   title: "SSL Manager",
   description:
-    "Issue and manage Let's Encrypt SSL certificates with Easy DevOps. HTTP-01, DNS-01 and wildcard certificates via acme-client, port 80 and 443 challenges, Cloudflare Always Use HTTPS, renewal alerts, one-click challenge fixes, and safe certificate deletion.",
-  keywords: ["SSL management", "Let's Encrypt CLI", "acme-client", "HTTP-01", "DNS-01", "wildcard SSL", "preflight", "issuance stages", "free SSL certificates", "SSL certificate automation", "easy SSL", "Cloudflare Always Use HTTPS", "challenge on port 443", "renewal alerts", "served certificate", "delete certificate in use", "cert-backups"],
+    "Issue and manage Let's Encrypt SSL certificates with Easy DevOps. HTTP-01, DNS-01 and wildcard certificates via acme-client, port 80 and 443 challenges, Cloudflare Always Use HTTPS and SSL modes, renewal alerts, served certificates, conflicting server names, unmanaged certificates, backslash paths, one-click challenge fixes and safe deletion.",
+  keywords: ["SSL management", "Let's Encrypt CLI", "acme-client", "HTTP-01", "DNS-01", "wildcard SSL", "preflight", "issuance stages", "free SSL certificates", "SSL certificate automation", "easy SSL", "Cloudflare Always Use HTTPS", "Cloudflare 520 521 522 525", "Cloudflare Flexible redirect loop", "challenge on port 443", "catch-all challenge", "conflicting server names", "nginx file does not match settings", "backslash certificate paths", "unmanaged certificates", "Take over with Easy DevOps", "renewal alerts", "served certificate", "delete certificate in use", "cert-backups"],
   alternates: { canonical: "/docs/ssl" },
   openGraph: {
     type: "article",
@@ -155,7 +155,7 @@ export default function SSLPage() {
       <ul className="list-disc pl-5 space-y-2 text-sm text-muted leading-relaxed mb-4">
         <li>It always shows the <strong className="text-foreground">diff</strong> first, and nothing is written until you confirm. In the CLI the diff is printed and you are asked; <code className={C}>--yes</code> applies it. From the Hub it is a preview followed by a confirmed apply.</li>
         <li>A managed, unmodified config is regenerated. A hand-edited config gets only the challenge location inserted as the first line inside each matching <code className={C}>server</code> block on 80 and 443; the rest of the file stays byte-identical.</li>
-        <li>Applying it backs the file up first, writes it, tests with <code className={C}>nginx -t</code> and reloads. On any failure the previous bytes are restored and nginx is reloaded again.</li>
+        <li>Applying it backs the file up first, writes it, tests with <code className={C}>nginx -t</code> and reloads. If the test fails the previous bytes are restored and nginx is not reloaded; if the test passes but the reload fails, the tested file stays and is tracked as &quot;Saved changes not applied yet&quot; (with a Reload button).</li>
         <li>API: <code className={C}>POST /api/ssl/fix-challenge/:domain</code> (without <code className={C}>confirm: true</code> it only previews). Hub: <code className={C}>hub:manageSSL {"{"} action: &quot;fixChallenge&quot;, domain, confirm {"}"}</code>.</li>
       </ul>
       <p className="text-muted text-sm leading-relaxed mb-10">
@@ -163,6 +163,166 @@ export default function SSLPage() {
         Let&apos;s Encrypt to https for &lt;domain&gt;</code> still appears when there is no domain server
         block yet (a first issuance) or the redirect itself is what stops the challenge. The fix it prints is
         to turn off that redirect for the domain until the first certificate exists.
+      </p>
+
+      <h2 id="unknown-domains" className="text-xl font-bold mt-10 mb-4 text-foreground">Reject unknown domains and Cloudflare</h2>
+      <p className="text-muted text-sm leading-relaxed mb-4">
+        When &quot;Reject unknown domains&quot; is on, the generated catch-all{" "}
+        <code className={C}>00-easy-devops-catchall.conf</code> is the default server on ports 80 and
+        443. It now keeps the Let&apos;s Encrypt challenge path open on both ports:{" "}
+        <code className={C}>location ^~ /.well-known/acme-challenge/</code> forwards to the loopback
+        challenge listener on <code className={C}>acmeChallengePort</code> (8089 by default), exactly
+        like a domain block, before the <code className={C}>return 444</code> / TLS reject rules. A
+        new domain behind Cloudflare can therefore be added and get its first certificate even
+        before its own config exists. An existing enabled catch-all is upgraded once per package
+        version at daemon start (backup, write, <code className={C}>nginx -t</code>, reload; restore on
+        failed test, pending on failed reload).
+      </p>
+      <p className="text-muted text-sm leading-relaxed mb-4">
+        Preflight recognises Cloudflare&apos;s origin error codes and names them instead of claiming
+        &quot;another server answers&quot;:
+      </p>
+      <table className="w-full text-sm border-collapse mb-6">
+        <thead>
+          <tr>
+            <th className="text-left py-2.5 px-4 text-[11px] font-bold uppercase tracking-wider text-muted border-b border-border">Code</th>
+            <th className="text-left py-2.5 px-4 text-[11px] font-bold uppercase tracking-wider text-muted border-b border-border">Meaning</th>
+            <th className="text-left py-2.5 px-4 text-[11px] font-bold uppercase tracking-wider text-muted border-b border-border">What to do</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td className="py-3 px-4 font-mono text-xs text-primary">520</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed">No or empty response: the origin closed the connection before answering (often the old catch-all closing the challenge path).</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed">Make sure the catch-all challenge location is in place (upgrade or turn reject-unknown on again), or add the domain config first.</td>
+          </tr>
+          <tr className="bg-primary/[0.015]">
+            <td className="py-3 px-4 font-mono text-xs text-primary">521</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed">Origin refused the connection / is down.</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed">Start nginx and check that it listens on port 80 (and 443).</td>
+          </tr>
+          <tr>
+            <td className="py-3 px-4 font-mono text-xs text-primary">522</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed">Connection to the origin timed out.</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed">Check the firewall and that port 80 is reachable from Cloudflare.</td>
+          </tr>
+          <tr className="bg-primary/[0.015]">
+            <td className="py-3 px-4 font-mono text-xs text-primary">525</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed">TLS handshake with the origin failed; the catch-all rejects TLS for unknown names (<code className={C}>ssl_reject_handshake</code>).</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed">Use the HTTP-01 challenge on port 80 (turn off Cloudflare &quot;Always Use HTTPS&quot; while issuing), or add the domain&apos;s config first.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h2 id="cloudflare-ssl" className="text-xl font-bold mt-10 mb-4 text-foreground">Cloudflare SSL modes and the redirect loop</h2>
+      <p className="text-muted text-sm leading-relaxed mb-4">
+        When a domain is saved with <code className={C}>behindCloudflare: true</code> and the HTTP →
+        HTTPS redirect on, the save succeeds but the API response carries a non-fatal{" "}
+        <code className={C}>warnings</code> entry with <code className={C}>code: &quot;cloudflare_redirect_loop&quot;</code>:{" "}
+        &quot;This domain is behind Cloudflare with the HTTP → HTTPS redirect on. If Cloudflare&apos;s
+        SSL/TLS mode is Flexible the redirect loops.&quot; The fix it gives is to set Cloudflare
+        SSL/TLS encryption mode to <strong className="text-foreground">Full (strict)</strong>. The
+        CLI prints the same warning, and the domain form shows it before saving.
+      </p>
+      <p className="text-muted text-sm leading-relaxed mb-10">
+        The cause: <strong className="text-foreground">Flexible</strong> terminates TLS at Cloudflare
+        and talks plain HTTP to this server, while nginx redirects HTTP to HTTPS — a loop.{" "}
+        <strong className="text-foreground">Full</strong> talks HTTPS to the origin but does not verify
+        its certificate; <strong className="text-foreground">Full (strict)</strong> verifies it, which
+        is what a valid Easy DevOps certificate expects.
+      </p>
+
+      <h2 id="conflicts" className="text-xl font-bold mt-10 mb-4 text-foreground">Conflicting server names and legacy configs</h2>
+      <p className="text-muted text-sm leading-relaxed mb-4">
+        nginx uses the first loaded <code className={C}>server_name</code> for an address and port; a
+        later file defining the same name is ignored and <code className={C}>nginx -t</code> only
+        warns (<code className={C}>conflicting server name</code>). Warnings never fail the config test
+        and are shown separately as &quot;nginx accepted the configuration with N warnings: …&quot;.
+        Old certbot files or other hand-written configs with the same name as a managed domain are the
+        usual cause.
+      </p>
+      <p className="text-muted text-sm leading-relaxed mb-4">
+        <code className={C}>ezz nginx conflicts</code> (API <code className={C}>GET /api/nginx/conflicts</code>,
+        dashboard panel) lists every conflict with the winning file and each definition marked
+        managed, hand-edited or legacy. To resolve a legacy duplicate:
+      </p>
+      <CodeBlock lang="bash" filename="terminal">{`ezz nginx conflicts
+ezz nginx conflicts resolve example.com /path/to/old-certbot.conf --confirm`}</CodeBlock>
+      <p className="text-muted text-sm leading-relaxed mb-10">
+        Only a non-winning legacy duplicate can be moved: it goes to{" "}
+        <code className={C}>&lt;nginxDir&gt;/conf/easy-devops-backup/&lt;YYYY-MM-DD&gt;/&lt;filename&gt;</code>{" "}
+        (never deleted), then nginx is tested and reloaded. A failed test or reload puts the file back
+        byte for byte and reports <code className={C}>restored</code>. A managed duplicate is refused
+        with <code className={C}>not_legacy</code> — edit or delete that domain in Easy DevOps instead.
+      </p>
+
+      <h2 id="config-mismatch" className="text-xl font-bold mt-10 mb-4 text-foreground">When the nginx file does not match settings</h2>
+      <p className="text-muted text-sm leading-relaxed mb-4">
+        Easy DevOps compares a managed domain config file with the config it would build from the
+        stored domain settings. The status carries <code className={C}>matchesSettings</code>,{" "}
+        <code className={C}>matches</code> (<code className={C}>ok</code>,{" "}
+        <code className={C}>out-of-step</code>, <code className={C}>hand-edited</code> or{" "}
+        <code className={C}>missing</code>), a unified <code className={C}>diff</code> and a{" "}
+        <code className={C}>reason</code>. When they differ the dashboard and API show{" "}
+        <strong className="text-foreground">The nginx file does not match this domain&apos;s
+        settings</strong> with the diff and a <strong className="text-foreground">Rewrite from
+        settings</strong> action.
+      </p>
+      <CodeBlock lang="bash" filename="terminal">{`ezz domains list                 # marks a file that does not match settings
+ezz domains rewrite example.com  # backup, write, nginx -t, reload`}</CodeBlock>
+      <p className="text-muted text-sm leading-relaxed mb-10">
+        API: <code className={C}>POST /api/domains/:name/rewrite-config</code>; Hub:{" "}
+        <code className={C}>hub:manageDomain {"{"} action: &quot;rewrite&quot; {"}"}</code> (needs{" "}
+        <code className={C}>domains.edit</code> and <code className={C}>nginx.reload</code>). The
+        rewrite backs up, writes, runs <code className={C}>nginx -t</code> and reloads; a failed test
+        restores the previous bytes, and a failed reload keeps the tested change and marks it pending
+        as &quot;Saved changes not applied yet&quot;. A hand-edited file is refused unless you confirm
+        or pass <code className={C}>--overwrite</code> (the manual version is backed up first).
+      </p>
+
+      <h2 id="backslash-paths" className="text-xl font-bold mt-10 mb-4 text-foreground">Backslash certificate paths</h2>
+      <p className="text-muted text-sm leading-relaxed mb-4">
+        On Windows, nginx accepts forward slashes in certificate paths; backslashes are treated as
+        escapes by nginx&apos;s config parser. Easy DevOps now computes the warning from the{" "}
+        <strong className="text-foreground">real nginx file text</strong>, never from stored
+        settings: a file with forward slashes does not warn even if old settings still contain
+        backslashes. The warning appears in the dashboard and as{" "}
+        <code className={C}>ezz domains list</code> (&quot;nginx file has backslash certificate
+        paths — save the domain to rewrite it with forward slashes&quot;).
+      </p>
+      <ul className="list-disc pl-5 space-y-2 text-muted text-sm leading-relaxed mb-6">
+        <li>Stored <code className={C}>ssl.certPath</code> and <code className={C}>ssl.keyPath</code> are
+          normalised to forward slashes on every create or update (dashboard, CLI, Hub) and existing
+          stored settings are normalised on update and <code className={C}>ezz service repair</code> —
+          database only, nginx files are not touched when already correct.</li>
+        <li>Active managed nginx files that really contain backslash certificate directives are
+          converted through the shared pipeline on Windows: backup, write, <code className={C}>nginx -t</code>,
+          reload; a failed test restores the file byte for byte, a failed reload keeps the converted
+          file pending. Disabled files are listed only, and hand-edited files are reported only.</li>
+        <li>The conversion runs in the post-update migration; saving the domain again also rewrites
+          its config with forward slashes.</li>
+      </ul>
+
+      <h2 id="access-denied" className="text-xl font-bold mt-10 mb-4 text-foreground">Access denied when reloading nginx (Windows Server)</h2>
+      <p className="text-muted text-sm leading-relaxed mb-4">
+        On Windows, nginx is signalled through a named kernel event. If nginx was started by your
+        account from the Startup folder or as SYSTEM, the Easy DevOps service account cannot open
+        that object and nginx answers{" "}
+        <code className={C}>OpenEvent(...) failed (5: Access is denied)</code>. The reload result
+        names the real cause: nginx is owned by that account, not the service, so it cannot be
+        signalled. The fix is to turn on Settings → Service → &quot;nginx is managed by the
+        service&quot; and run the one-click owner fix (<code className={C}>ezz nginx owner-fix --confirm</code>{" "}
+        from an Administrator PowerShell) — it stops nginx briefly, moves it under the service and
+        starts it there, restoring the previous state on failure.
+      </p>
+      <p className="text-muted text-sm leading-relaxed mb-10">
+        A renewal whose reload fails this way reports the cause and never claims &quot;nginx may not
+        have reloaded&quot;. Renewal success still requires the served certificate to be the new one,
+        and <code className={C}>ezz nginx status</code> / <code className={C}>ezz service status</code>{" "}
+        show <code className={C}>Nginx owner: …</code> plus any leftover Startup entries.{" "}
+        <code className={C}>ezz nginx startup-cleanup --confirm</code> moves those Startup entries to{" "}
+        <code className={C}>&lt;dataDir&gt;/nginx-backups/startup/&lt;YYYY-MM-DD&gt;/</code> (never
+        deletes) and disables matching tasks/services after exporting their config.
       </p>
 
       <h2 id="stages" className="text-xl font-bold mt-10 mb-4 text-foreground">Live stages</h2>
@@ -192,6 +352,7 @@ export default function SSLPage() {
       </table>
       <ul className="list-disc pl-5 space-y-1.5 text-sm text-muted leading-relaxed mb-6">
         <li><strong className="text-foreground">Every stage has an outcome</strong> — <code className={C}>running</code>, then <code className={C}>ok</code>, <code className={C}>failed</code> or <code className={C}>skipped</code> — with elapsed time and a short detail.</li>
+        <li><strong className="text-foreground">Stages stay in order.</strong> Before a stage is reported, earlier stages still running are closed as <code className={C}>ok</code>; an earlier stage can never be reported running after a later stage finished, and throttled events leave in stage order. The dashboard applies the same invariant and shows final states in order. <code className={C}>challenge ready</code> is reported ok even when acme-client accepts a cached valid authorization and skips the challenge callback (with <code className={C}>waiting for validation</code> reported ok with it).</li>
         <li><strong className="text-foreground">A detail never contains a secret</strong> — PEM blocks are stripped and the text is capped at 300 characters. Certificate paths and key material are never in an event.</li>
         <li><strong className="text-foreground">Stages are not replayed.</strong> A tab opened mid-issuance waits for the next stage; it is not shown a stale &quot;waiting for validation&quot;.</li>
         <li><strong className="text-foreground">The operation is bounded at five minutes.</strong> A stage that runs out of time fails, naming the stage, instead of leaving the request open.</li>
@@ -214,7 +375,7 @@ export default function SSLPage() {
         <li><strong className="text-foreground">Manual issuance or renewal asks before a brief stop.</strong> If standalone is the only way while nginx is running, the dashboard asks &quot;Stop nginx for a few seconds?&quot; (default No); the CLI asks the same question — <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">--yes</code> does <strong className="text-foreground">not</strong> answer it, <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">--allow-stop</code> does; the API needs <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">allowStop: true</code>. Without that confirmation the answer is <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">409 needs_stop_confirmation</code> with the reason and fix, and nginx is not touched.</li>
         <li><strong className="text-foreground">A renewal keeps the certificate&apos;s names.</strong> One issued with <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">www</code> is renewed with <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">www</code>.</li>
         <li><strong className="text-foreground">DNS-01 certificates (every wildcard) are not renewed automatically.</strong> They need a TXT record you add at your DNS provider. They keep getting the expiry warning, which says a manual renewal is needed.</li>
-        <li><strong className="text-foreground">Certificates no enabled domain uses are left alone,</strong> so a leftover cannot spend Let&apos;s Encrypt&apos;s failure budget.</li>
+        <li><strong className="text-foreground">Certificates no enabled domain or active nginx file uses are left alone,</strong> so a leftover cannot spend Let&apos;s Encrypt&apos;s failure budget. Renewing one by hand returns immediately with <code className={C}>skipped: &quot;unused&quot;</code>, <code className={C}>notUsed: true</code> and the message <code className={C}>not used: SSL is off for this domain (or no file uses it)</code> — a note, not a failure. <code className={C}>ezz ssl renew</code> exits 0 for it; <code className={C}>ezz ssl renew --all</code> prints it with <code className={C}>○</code>; automatic renewal sends no failure alert and clears an older failed state for it.</li>
         <li><strong className="text-foreground">A renewal succeeds only when the new certificate is actually served.</strong> The new files stay on disk even if nginx reload or the served-certificate check fails, and the next run retries. The job runs every 12 hours and once at every daemon start; a failed attempt is not retried sooner than <strong className="text-foreground">6 hours</strong> after the previous one, so a restart loop cannot burn Let&apos;s Encrypt&apos;s failed-validation budget.</li>
       </ul>
 
@@ -223,6 +384,7 @@ export default function SSLPage() {
         <li><strong className="text-foreground">Every failed automatic renewal notifies</strong> on the channels set for that domain&apos;s certificate-expiry event, and a successful renewal sends its own &quot;renewed&quot; notice.</li>
         <li><strong className="text-foreground">3 days or less left is urgent.</strong> The failure event carries <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">urgent: true</code> and <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">severity: &quot;danger&quot;</code>, and is sent on every run. Every other failed renewal also notifies on every run; the notification claim still stops duplicate sends within one run.</li>
         <li><strong className="text-foreground">You see failing renewals even without a notification channel.</strong> The dashboard shows a banner on Overview and SSL while any certificate is failing; <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">ezz ssl list</code> prints a <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">FAILING RENEWALS</code> section and marks the certificate <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">FAILING</code>; <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">ezz service status</code> prints <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">Certificate renewals: N failing — &lt;domain&gt;: &lt;reason&gt;</code>. The API list carries <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">renewal: {"{"} lastResult, lastError, failures, lastAttemptAt {"}"}</code> per certificate and <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">GET /api/ssl/failing-renewals</code>.</li>
+        <li><strong className="text-foreground">Unused certificates are not failures.</strong> An automatic renewal run for a certificate no enabled domain or active nginx file uses skips it with <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">not used: SSL is off for this domain (or no file uses it)</code>, sends no failure alert and clears any earlier failure state for it. The dashboard and CLI show it as a note, not a failure.</li>
       </ul>
 
       <h3 id="served-certificate" className="text-base font-bold mt-8 mb-3 text-foreground">Stored expiry versus the served certificate</h3>
@@ -234,6 +396,16 @@ export default function SSLPage() {
         show &quot;served certificate expires on …&quot; next to the stored expiry. The API field is{" "}
         <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">served: {"{"} notAfter, fingerprintMatches {"}"}</code>{" "}
         (or <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">null</code> when nothing answers).
+      </p>
+      <p className="text-muted text-sm leading-relaxed mb-10">
+        When the served certificate differs, it now explains the real cause in{" "}
+        <code className={C}>served.reason</code> and <code className={C}>served.servingFile</code>, shown
+        on the SSL page and in <code className={C}>ezz ssl list</code>:{" "}
+        <code className={C}>no-https-server-block</code> (the domain&apos;s file has no port-443
+        server block for the name; another file&apos;s certificate is served),{" "}
+        <code className={C}>other-file-serves</code> (another file serves the name, with its path) or{" "}
+        <code className={C}>fingerprint-differs</code> (the file serves the name but its certificate
+        fingerprint does not match the file on disk).
       </p>
 
       <h3 id="renewal-state" className="text-base font-bold mt-8 mb-3 text-foreground">What each certificate&apos;s plan is</h3>
@@ -287,6 +459,37 @@ export default function SSLPage() {
           </tr>
         </tbody>
       </table>
+
+      <h2 id="unmanaged" className="text-xl font-bold mt-10 mb-4 text-foreground">Unmanaged certificates and Take over</h2>
+      <p className="text-muted text-sm leading-relaxed mb-4">
+        A certificate used by an active nginx file but stored outside <code className={C}>sslDir</code> —
+        for example <code className={C}>C:/certbot/live/example.com/…</code> — is not managed by Easy
+        DevOps and is not renewed by it. Easy DevOps lists every one with its names, expiry, days
+        left, <code className={C}>expired</code>, <code className={C}>nearExpiry</code> (14 days or
+        less) and the files that use it:
+      </p>
+      <CodeBlock lang="bash" filename="terminal">{`ezz ssl unmanaged
+ezz ssl list                       # also prints UNMANAGED CERTIFICATES with a warning
+ezz ssl take-over C:/certbot/live/example.com/fullchain.pem --domain example.com --confirm`}</CodeBlock>
+      <p className="text-muted text-sm leading-relaxed mb-4">
+        The dashboard&apos;s Certificates page shows the same section with warnings. API:{" "}
+        <code className={C}>GET /api/ssl/unmanaged</code>; the Hub receives the list as an additive{" "}
+        <code className={C}>unmanaged</code> field in <code className={C}>ssl:certs</code>.
+      </p>
+      <p className="text-muted text-sm leading-relaxed mb-10">
+        <strong className="text-foreground">Take over with Easy DevOps</strong> (dashboard button,{" "}
+        <code className={C}>ezz ssl take-over &lt;file|domain&gt; [--confirm] [--domain &lt;name&gt;]</code>,
+        API <code className={C}>POST /api/ssl/unmanaged/take-over</code>, Hub{" "}
+        <code className={C}>hub:manageSSL {"{"} action: &quot;takeOverUnmanaged&quot;, file, domain?, confirm {"}"}</code>)
+        issues a managed certificate for the name through the normal issue path (preflight, HTTP-01
+        or the domain&apos;s method), then points the nginx file&apos;s{" "}
+        <code className={C}>ssl_certificate</code> and <code className={C}>ssl_certificate_key</code>{" "}
+        at the managed files with backup, <code className={C}>nginx -t</code>, reload and restore on
+        failure. An issuance failure changes nothing; a failed test restores the file; a passed test
+        with a failed reload keeps the tested file and marks it pending (&quot;Saved changes not
+        applied yet&quot;). It asks for confirmation first and <code className={C}>--yes</code> does
+        not confirm it.
+      </p>
 
       <h2 id="certificate-status" className="text-xl font-bold mt-10 mb-4 text-foreground">Certificate Status</h2>
       <table className="w-full text-sm border-collapse mb-10">
@@ -401,7 +604,7 @@ export default function SSLPage() {
         </tbody>
       </table>
       <ul className="list-disc pl-5 space-y-2 text-sm text-muted leading-relaxed mb-10">
-        <li><strong className="text-foreground">Replace and remove-https are one transaction.</strong> Every affected nginx config and the domains record are backed up first, then changed, regenerated, tested with <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">nginx -t</code> and reloaded; only then is the certificate deleted. On any failure the configs and the record are restored byte for byte, nginx is reloaded again, and the certificate is kept.</li>
+        <li><strong className="text-foreground">Replace and remove-https are one transaction.</strong> Every affected nginx config and the domains record are backed up first, then changed, regenerated, tested with <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">nginx -t</code> and reloaded; only then is the certificate deleted. If the test fails, the configs and the record are restored byte for byte, nginx is reloaded again, and the certificate is kept. If the test passes but the reload fails, the tested change stays pending (&quot;Saved changes not applied yet&quot;) and the certificate is kept.</li>
         <li><strong className="text-foreground">Hand-edited configs are refused.</strong> If a config that would be changed was edited by hand (or is not managed by Easy DevOps), the answer is <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">hand_edited</code>, nothing is changed and the certificate is kept. Edit the file by hand or restore a managed version, then try again.</li>
         <li><strong className="text-foreground">API:</strong> <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">DELETE /api/ssl/:domain</code> with <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">inUse</code> (<code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">refuse</code> default, <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">remove-https</code>, <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">replace</code>) and <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">replacement</code>. From the Hub the same action needs <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">ssl.delete</code>, plus <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">domains.edit</code> and <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">nginx.reload</code> for replace or remove-https.</li>
         <li><strong className="text-foreground">CLI:</strong> <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">ezz ssl delete &lt;domain&gt; --in-use=&lt;choice&gt;</code>. Without <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">--in-use</code> an in-use certificate is refused with the choices listed, and <code className="font-mono text-xs bg-primary/[0.08] text-primary px-1.5 py-0.5 rounded">--yes</code> does not imply one.</li>

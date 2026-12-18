@@ -16,8 +16,8 @@ import {
 export const metadata: Metadata = {
   title: "CLI Interface",
   description:
-    "The Easy DevOps interactive CLI: the real main menu, its sub-menus, clean pages with a breadcrumb, and every scripted command (domains, ssl, nginx, deploy, processes, notifications, service, hub, runtime, update, cleanup, uninstall, dashboard) and global flag.",
-  keywords: ["Easy DevOps CLI", "ezz command", "interactive DevOps menu", "terminal UI", "CLI flags", "CLI pairing", "ezz domains", "ezz ssl", "ezz nginx", "ezz deploy", "ezz processes", "ezz service", "--json", "--allow-stop", "--disable-distro-default"],
+    "The Easy DevOps interactive CLI: the real main menu, its sub-menus, clean pages with a breadcrumb, and every scripted command (domains, ssl, nginx, operator, deploy, processes, notifications, service, hub, runtime, update, cleanup, uninstall, dashboard) and global flag, with the applied and pending output rules.",
+  keywords: ["Easy DevOps CLI", "ezz command", "interactive DevOps menu", "terminal UI", "CLI flags", "CLI pairing", "ezz domains", "ezz ssl", "ezz nginx", "ezz operator", "ezz deploy", "ezz processes", "ezz service", "--json", "--allow-stop", "--disable-distro-default", "--confirm", "nginx owner-fix", "ssl unmanaged", "domains rewrite"],
   alternates: { canonical: "/docs/cli" },
   openGraph: {
     type: "article",
@@ -54,6 +54,7 @@ const flags = [
   { flag: "system-info", desc: "Print detected system info and exit." },
   { flag: "daemon", desc: "Run the background worker in the foreground: monitoring, notifications and the Hub agent. No web port is opened." },
   { flag: "service <action>", desc: "Native background service: install, uninstall, status, start, stop, restart, logs, repair." },
+  { flag: "operator <action>", desc: "Windows Server operator helper (optional): status, install, start, stop, restart, logs, uninstall. Status and logs need no elevation; install/start/stop/restart/uninstall need an Administrator PowerShell." },
   { flag: "runtime <action>", desc: "The Node runtime the service is pinned to: status, update." },
   { flag: "update", desc: "Update Easy DevOps itself, then restart the service." },
   { flag: "cleanup", desc: "List reclaimable files and remove the ones you choose. Add --days N for the log age." },
@@ -65,7 +66,8 @@ const flags = [
   { flag: "--classic-ui", desc: "Serve the legacy EJS dashboard for one run." },
   { flag: "--purge", desc: "With uninstall: remove the service, the pinned runtime and the data directory, after exporting a backup." },
   { flag: "--days N", desc: "With cleanup: treat logs older than N days as reclaimable (default 14)." },
-  { flag: "--yes", desc: "Answer the confirmations yes. For scripts. Never confirms stopping nginx or disabling a distribution default site." },
+  { flag: "--yes", desc: "Answer the confirmations yes. For scripts. Never confirms stopping nginx, disabling a distribution default site, or the owner-fix, startup-cleanup, conflicts resolve and take-over actions." },
+  { flag: "--confirm", desc: "Confirm a destructive or service-affecting action instead of being asked: nginx owner-fix, nginx startup-cleanup, nginx conflicts resolve and ssl take-over. Never implied by --yes." },
   { flag: "--json", desc: "Print one JSON document and nothing else; exit 0 or 1. Scripts use this instead of reading text." },
   { flag: "--allow-stop", desc: "With ssl issue|renew: allow a brief nginx stop for the standalone ACME challenge. Never implied by --yes." },
   { flag: "--all", desc: "With ssl renew: renew every certificate expiring within 30 days." },
@@ -169,7 +171,7 @@ export default function CliPage() {
       </div>
 
       <h2 id="automation" className="text-xl font-bold mt-10 mb-4 text-foreground">
-        Scripted commands (1.4.10)
+        Scripted commands
       </h2>
       <p className="text-sm text-muted leading-relaxed mb-4">
         Every command below is non-interactive and safe in a script. Add <code className={C}>--json</code>{" "}
@@ -201,6 +203,11 @@ export default function CliPage() {
             <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz domains edit example.com --overwrite</td>
           </tr>
           <tr className="bg-primary/[0.015]">
+            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">domains rewrite &lt;name&gt;</td>
+            <td className="py-2.5 px-4 text-xs text-muted">Rewrite the nginx file from stored settings when it does not match. Backup, write, <code className={C}>nginx -t</code>, reload; a failed test restores, a failed reload stays pending. A hand-edited file needs <code className={C}>--overwrite</code>.</td>
+            <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz domains rewrite example.com</td>
+          </tr>
+          <tr>
             <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">domains enable | disable &lt;name&gt;</td>
             <td className="py-2.5 px-4 text-xs text-muted">Turn a domain on or off without deleting it.</td>
             <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz domains enable example.com<br />ezz domains disable example.com</td>
@@ -212,8 +219,18 @@ export default function CliPage() {
           </tr>
           <tr className="bg-primary/[0.015]">
             <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">ssl list</td>
-            <td className="py-2.5 px-4 text-xs text-muted">Certificates, expiry, served certificate, failing renewals.</td>
+            <td className="py-2.5 px-4 text-xs text-muted">Certificates, expiry, served certificate and its reason (<code className={C}>no-https-server-block</code>, <code className={C}>other-file-serves</code>, <code className={C}>fingerprint-differs</code>), failing renewals and unmanaged certificates.</td>
             <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz ssl list</td>
+          </tr>
+          <tr>
+            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">ssl unmanaged</td>
+            <td className="py-2.5 px-4 text-xs text-muted">List certificates used by active nginx files from outside <code className={C}>sslDir</code> (for example <code className={C}>C:/certbot/live/...</code>), with expiry and warnings.</td>
+            <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz ssl unmanaged</td>
+          </tr>
+          <tr className="bg-primary/[0.015]">
+            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">ssl take-over &lt;file|domain&gt;</td>
+            <td className="py-2.5 px-4 text-xs text-muted">Take over an unmanaged certificate: issue a managed certificate for the name, point the nginx file at it, test and reload. Needs <code className={C}>--confirm</code> (or answer the prompt); <code className={C}>--domain &lt;name&gt;</code> names the domain when taking over by file.</td>
+            <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz ssl take-over C:/certbot/live/example.com/fullchain.pem --domain example.com --confirm</td>
           </tr>
           <tr>
             <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">ssl issue &lt;domain&gt;</td>
@@ -231,9 +248,9 @@ export default function CliPage() {
             <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz ssl delete old.example.com --in-use=remove-https</td>
           </tr>
           <tr className="bg-primary/[0.015]">
-            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">nginx status | start | stop | reload | test</td>
-            <td className="py-2.5 px-4 text-xs text-muted">Control and test nginx. <code className={C}>stop</code> asks first unless <code className={C}>--yes</code>.</td>
-            <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz nginx status<br />ezz nginx start<br />ezz nginx stop --yes<br />ezz nginx reload<br />ezz nginx test</td>
+            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">nginx status | start | stop | restart | reload | test</td>
+            <td className="py-2.5 px-4 text-xs text-muted">Control and test nginx. <code className={C}>stop</code> asks first unless <code className={C}>--yes</code>. <code className={C}>status</code> also prints the owner and any Startup entries. On Windows Server with service-managed nginx these actions go through the service; a successful control says <code className={C}>Applied — nginx reloaded</code> and shows warnings separately.</td>
+            <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz nginx status<br />ezz nginx start<br />ezz nginx stop --yes<br />ezz nginx restart<br />ezz nginx reload<br />ezz nginx test</td>
           </tr>
           <tr>
             <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">nginx reject-unknown on | off</td>
@@ -247,8 +264,18 @@ export default function CliPage() {
           </tr>
           <tr>
             <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">nginx config restore &lt;file&gt; &lt;id&gt;</td>
-            <td className="py-2.5 px-4 text-xs text-muted">Back up the current file, restore a stored backup, test and reload; roll back on failure.</td>
+            <td className="py-2.5 px-4 text-xs text-muted">Back up the current file, restore a stored backup, test and reload; a failed test restores, a failed reload stays pending.</td>
             <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz nginx config restore example.com.conf 2026-12-15T...-a1b2c3</td>
+          </tr>
+          <tr className="bg-primary/[0.015]">
+            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">nginx owner-fix | startup-cleanup</td>
+            <td className="py-2.5 px-4 text-xs text-muted">Windows Server only. <code className={C}>owner-fix</code> stops nginx briefly, moves it under the Easy DevOps service and restores the previous state on failure. <code className={C}>startup-cleanup</code> moves Startup shortcuts/scripts to <code className={C}>&lt;dataDir&gt;/nginx-backups/startup/&lt;date&gt;/</code> and disables matching tasks/services after exporting their config; never deletes. Both need <code className={C}>--confirm</code> or a prompt (<code className={C}>--yes</code> never confirms them).</td>
+            <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz nginx owner-fix --confirm<br />ezz nginx startup-cleanup --confirm</td>
+          </tr>
+          <tr>
+            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">nginx conflicts [resolve &lt;name&gt; &lt;file&gt;]</td>
+            <td className="py-2.5 px-4 text-xs text-muted">List duplicate <code className={C}>server_name</code> definitions (managed, hand-edited, legacy) and which file wins. <code className={C}>resolve</code> moves a non-winning legacy duplicate to <code className={C}>&lt;nginxDir&gt;/conf/easy-devops-backup/&lt;date&gt;/</code> (never deleted), then tests and reloads; needs <code className={C}>--confirm</code>.</td>
+            <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz nginx conflicts<br />ezz nginx conflicts resolve example.com C:/nginx/conf.d/old-certbot.conf --confirm</td>
           </tr>
           <tr className="bg-primary/[0.015]">
             <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">deploy list | create | run | rollback | logs | status</td>
@@ -269,6 +296,11 @@ export default function CliPage() {
             <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">service install | uninstall | status | start | stop | restart | logs | repair | recover</td>
             <td className="py-2.5 px-4 text-xs text-muted">Manage the native background service. Install, repair, recover, uninstall, update and runtime update need an Administrator PowerShell on Windows Server, or sudo on Linux.</td>
             <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz service install<br />ezz service status<br />ezz service start<br />ezz service stop<br />ezz service restart<br />ezz service logs<br />ezz service repair<br />ezz service recover<br />ezz service uninstall</td>
+          </tr>
+          <tr>
+            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">operator status | install | start | stop | restart | logs | uninstall</td>
+            <td className="py-2.5 px-4 text-xs text-muted">Windows Server only, optional operator helper. <code className={C}>status</code> and <code className={C}>logs</code> need no elevation; <code className={C}>install</code>, <code className={C}>start</code>, <code className={C}>stop</code>, <code className={C}>restart</code> and <code className={C}>uninstall</code> need an Administrator PowerShell. <code className={C}>--json</code> and <code className={C}>logs --lines N</code> are supported. Uninstall removes the task and <code className={C}>&lt;dataDir&gt;/operator-helper/</code> only.</td>
+            <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz operator status<br />ezz operator install<br />ezz operator logs --lines 100<br />ezz operator restart<br />ezz operator uninstall</td>
           </tr>
           <tr className="bg-primary/[0.015]">
             <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">hub connect | status | unlink</td>
@@ -317,17 +349,72 @@ export default function CliPage() {
           </tr>
         </tbody>
       </table>
+
+      <h2 id="applied-pending" className="text-xl font-bold mt-10 mb-4 text-foreground">
+        Applied, saved and pending output
+      </h2>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        Every command that writes an nginx file uses the same pipeline — backup, write,{" "}
+        <code className={C}>nginx -t</code>, reload, confirm — and distinguishes the three outcomes.
+        JSON output carries <code className={C}>saved</code>, <code className={C}>applied</code>,{" "}
+        <code className={C}>reloaded</code>, <code className={C}>pendingApply</code>,{" "}
+        <code className={C}>restored</code>, <code className={C}>warnings</code> and{" "}
+        <code className={C}>output</code> where they apply.
+      </p>
+      <table className="w-full text-sm border-collapse mb-8">
+        <thead>
+          <tr>
+            <th className="text-left py-2.5 px-4 text-[11px] font-bold uppercase tracking-wider text-muted border-b border-border">Outcome</th>
+            <th className="text-left py-2.5 px-4 text-[11px] font-bold uppercase tracking-wider text-muted border-b border-border">What it says</th>
+            <th className="text-left py-2.5 px-4 text-[11px] font-bold uppercase tracking-wider text-muted border-b border-border">Exit code / JSON</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td className="py-2.5 px-4 text-xs font-semibold text-foreground align-top">Applied</td>
+            <td className="py-2.5 px-4 text-xs text-muted">The test passed and nginx reloaded the change. Any pending marker is cleared. Examples: <code className={C}>Applied — nginx reloaded</code>, <code className={C}>Added domain &quot;…&quot;. Applied — nginx reloaded</code>.</td>
+            <td className="py-2.5 px-4 text-xs text-muted"><code className={C}>0</code>; <code className={C}>applied: true, reloaded: true, saved: true</code>.</td>
+          </tr>
+          <tr className="bg-primary/[0.015]">
+            <td className="py-2.5 px-4 text-xs font-semibold text-foreground align-top">Saved; nginx not running</td>
+            <td className="py-2.5 px-4 text-xs text-muted">The file passed <code className={C}>nginx -t</code> and is used when nginx starts. The line says <code className={C}>Saved; nginx is not running, it will use this when it starts</code>.</td>
+            <td className="py-2.5 px-4 text-xs text-muted"><code className={C}>0</code>; <code className={C}>saved: true, applied: false, reloaded: false, pendingApply: {"{"} reason: &quot;nginx_stopped&quot; {"}"}</code>.</td>
+          </tr>
+          <tr>
+            <td className="py-2.5 px-4 text-xs font-semibold text-foreground align-top">Saved but not applied</td>
+            <td className="py-2.5 px-4 text-xs text-muted">The test passed, the reload failed (or the service was unreachable). The tested change stays on disk. The error says <code className={C}>Saved, but nginx did not take it — reload failed: …</code> and <code className={C}>Saved changes not applied yet — nginx has not reloaded them (&lt;reason&gt;). Run: ezz nginx reload</code>. The dashboard banner and <code className={C}>ezz nginx status</code> show the same.</td>
+            <td className="py-2.5 px-4 text-xs text-muted"><code className={C}>1</code>; <code className={C}>saved: true, applied: false, reloaded: false, pendingApply</code> with <code className={C}>reason: &quot;reload_failed&quot;</code> or <code className={C}>&quot;service_unreachable&quot;</code>.</td>
+          </tr>
+          <tr className="bg-primary/[0.015]">
+            <td className="py-2.5 px-4 text-xs font-semibold text-foreground align-top">Rejected by nginx -t</td>
+            <td className="py-2.5 px-4 text-xs text-muted">Previous bytes restored byte for byte and nginx not reloaded. The error includes nginx&apos;s output and <code className={C}>(previous config restored)</code>.</td>
+            <td className="py-2.5 px-4 text-xs text-muted"><code className={C}>1</code>; <code className={C}>saved: false, applied: false, reloaded: false, restored: true</code>.</td>
+          </tr>
+        </tbody>
+      </table>
+      <p className="text-sm text-muted leading-relaxed mb-8">
+        <code className={C}>nginx -t</code> warnings never fail a command and are shown separately:{" "}
+        <code className={C}>nginx accepted the configuration with N warnings:</code> followed by the{" "}
+        <code className={C}>[warn]</code> lines. Results carry them as <code className={C}>warnings</code>.
+        Actions that need explicit confirmation — <code className={C}>nginx owner-fix</code>,{" "}
+        <code className={C}>nginx startup-cleanup</code>,{" "}
+        <code className={C}>nginx conflicts resolve</code> and <code className={C}>ssl take-over</code> —
+        take <code className={C}>--confirm</code>; <code className={C}>--yes</code> never implies it.
+      </p>
+
       <div className="mb-8 rounded-xl border border-amber-500/20 bg-amber-500/[0.06] p-5 text-sm">
         <div className="mb-1 font-mono text-[10px] uppercase tracking-[0.16em] text-amber-500">flags that need your explicit word</div>
         <p className="text-muted leading-relaxed mb-2">
           <code className={C}>--yes</code> answers ordinary yes/no confirmations. It never implies the
-          two answers that change service availability or the server&apos;s default site:
+          answers that change service availability, move nginx or configs, or change the
+          server&apos;s default site:
         </p>
         <ul className="list-disc pl-5 space-y-1 text-muted leading-relaxed">
           <li><code className={C}>--yes</code> does not allow nginx to be stopped. Pass <code className={C}>--allow-stop</code> with <code className={C}>ssl issue</code> or <code className={C}>ssl renew</code> for that, and only for the brief standalone challenge stop.</li>
           <li><code className={C}>--yes</code> does not disable the distribution default site. Pass <code className={C}>--disable-distro-default</code> with <code className={C}>nginx reject-unknown on</code>.</li>
-          <li><code className={C}>--yes</code> does not overwrite a hand-edited nginx config. Pass <code className={C}>--overwrite</code> with <code className={C}>domains edit</code>; your manual version is kept as a backup first.</li>
+          <li><code className={C}>--yes</code> does not overwrite a hand-edited nginx config. Pass <code className={C}>--overwrite</code> with <code className={C}>domains edit</code> or <code className={C}>domains rewrite</code>; your manual version is kept as a backup first.</li>
           <li><code className={C}>--yes</code> does not choose how to delete a certificate in use. Pass <code className={C}>--in-use=renew|replace|remove-https|refuse</code>, and <code className={C}>--replacement &lt;certificate&gt;</code> with replace.</li>
+          <li><code className={C}>--yes</code> does not confirm <code className={C}>nginx owner-fix</code>, <code className={C}>nginx startup-cleanup</code>, <code className={C}>nginx conflicts resolve</code> or <code className={C}>ssl take-over</code>. Pass <code className={C}>--confirm</code>.</li>
         </ul>
       </div>
 

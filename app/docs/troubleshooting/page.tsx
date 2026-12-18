@@ -7,8 +7,8 @@ import CodeBlock from "@/components/CodeBlock";
 export const metadata: Metadata = {
   title: "Troubleshooting",
   description:
-    "Find the right Easy DevOps log for each service mode, recover a service stopped by an older update, repair a service that runs an older version than the CLI, confirm what the service is really doing, tell a clean stop from a crash, and fix the known install, UAC, runtime, SSL, nginx, certificate and Hub problems.",
-  keywords: ["Easy DevOps troubleshooting", "Easy DevOps service recovery", "Easy DevOps 1.4.10", "Easy DevOps 1.4.9", "Easy DevOps 1.4.7", "Easy DevOps 1.4.6", "ezz service recover", "ezz service repair", "WinSW service", "sc.exe query EasyDevOps", "systemctl easy-devops", "service crash loop", "EPERM rename jobs.owner", "version drift", "node.exe is missing from the read-back", "ProgramData is not empty", "daemon-supervisor.cmd", "Hub says PM2 not installed", "does not route the challenge", "automatic renewal does not stop nginx", "needs_stop_confirmation", "Operator folder access failed", "elevation_required", "hand-edited nginx config", "default_server_conflict", "cert_in_use", "replacement_mismatch", "backup did not verify", "config upgrade failed", "boot restore"],
+    "Find the right Easy DevOps log for each service mode, recover a service stopped by an older update, repair a service that runs an older version than the CLI, confirm what the service is really doing, tell a clean stop from a crash, and fix the known install, UAC, runtime, update EBUSY, operator helper (including the task XML and elevated PowerShell environment), nginx owner, SSL, nginx, certificate and Hub problems.",
+  keywords: ["Easy DevOps troubleshooting", "Easy DevOps service recovery", "Easy DevOps 1.4.10", "Easy DevOps 1.4.9", "Easy DevOps 1.4.7", "Easy DevOps 1.4.6", "ezz service recover", "ezz service repair", "WinSW service", "sc.exe query EasyDevOps", "systemctl easy-devops", "service crash loop", "EPERM rename jobs.owner", "version drift", "node.exe is missing from the read-back", "ProgramData is not empty", "daemon-supervisor.cmd", "Hub says PM2 not installed", "does not route the challenge", "automatic renewal does not stop nginx", "needs_stop_confirmation", "Operator folder access failed", "Operator helper failed", "ERROR: The task XML is malformed", "task XML is malformed", "operator-task-failed.xml", "ezz operator install --dry-run", "Join-Path Cannot bind argument to parameter Path because it is null", "elevated PowerShell environment", "nginx Access is denied", "Saved changes not applied yet", "nginx file does not match settings", "backslash certificate paths", "unmanaged certificates", "conflicting server names", "Cloudflare 520 521 522 525", "Cloudflare Flexible redirect loop", "unused certificate renewal", "Updating on Windows fails with EBUSY", "elevation_required", "hand-edited nginx config", "default_server_conflict", "cert_in_use", "replacement_mismatch", "backup did not verify", "config upgrade failed", "boot restore"],
   alternates: { canonical: "/docs/troubleshooting" },
   openGraph: {
     type: "article",
@@ -37,6 +37,7 @@ const badge145 = `${badgeBase} border-primary/25 bg-primary/10 text-primary`;
 const badge147 = `${badgeBase} border-primary/25 bg-primary/10 text-primary`;
 const badge147only = `${badgeBase} border-amber-500/30 bg-amber-500/10 text-amber-500`;
 const badge1410 = `${badgeBase} border-primary/25 bg-primary/10 text-primary`;
+const badgeCurrent = `${badgeBase} border-primary/25 bg-primary/10 text-primary`;
 
 export default function TroubleshootingPage() {
   return (
@@ -213,8 +214,11 @@ Scheduled restart job                                  # systemd will try again`
         Entries marked <span className={badge147only}>1.4.7 only</span> are problems in 1.4.7
         itself, found on real Windows servers after it was published: 1.4.8 will fix them, and until
         then each entry gives the commands that keep that server running. Entries marked{" "}
-        <span className={badge1410}>new in 1.4.10</span> cover the new checks, messages and fixes
-        added in 1.4.10.
+        <span className={badge1410}>new in 1.4.10</span> cover the checks, messages and fixes added
+        in 1.4.10. Entries marked <span className={badgeCurrent}>new in this release</span> cover
+        the operator helper (including the task XML and elevated PowerShell fixes), service-owned nginx,
+        the detached Windows update worker, pending nginx changes and the certificate and Cloudflare
+        checks added since.
       </p>
 
       <h3 id="runtime-read-back-1-4-7" className="text-base font-bold mt-8 mb-3 text-foreground">
@@ -1375,9 +1379,10 @@ ezz service stop`}</CodeBlock>
         always carries a reason. So the Hub shows <code className={C}>Installed: Yes</code>,{" "}
         <code className={C}>Starts: at boot</code> and{" "}
         <code className={C}>PM2 runs under the user admin; the Easy DevOps service
-        (NT SERVICE\EasyDevOps) cannot see it.</code> Process actions and Hub deploys are refused
-        with that reason before anything is spawned or written. A missing field still means unknown,
-        never <code className={C}>false</code>.
+        (NT SERVICE\EasyDevOps) cannot see it.</code> Without the opt-in operator helper, process
+        actions and Hub deploys are refused with that reason before anything is spawned or written;
+        with the helper installed and usable they work through it. A missing field still means
+        unknown, never <code className={C}>false</code>.
       </p>
       <p className="text-sm text-muted leading-relaxed mb-2">
         <strong className="text-foreground">What to do on 1.4.8.</strong> Update the server:{" "}
@@ -1686,9 +1691,11 @@ ezz service status       # Operator folder access: ok`}</CodeBlock>
       </ul>
       <p className="text-sm text-muted leading-relaxed mb-8">
         Replace and remove-https back up the configs and domain record, change them, regenerate, test with{" "}
-        <code className={C}>nginx -t</code> and reload before deleting the certificate. On any failure everything
-        is restored byte for byte, nginx is reloaded again, and the certificate is kept. A config edited by hand
-        refuses with <code className={C}>hand_edited</code> — edit it by hand or restore a managed version first.
+        <code className={C}>nginx -t</code> and reload before deleting the certificate. If the test fails,
+        everything is restored byte for byte, nginx is reloaded again, and the certificate is kept. If the test
+        passes but the reload fails, the tested change stays pending (&quot;Saved changes not applied
+        yet&quot;) and the certificate is kept. A config edited by hand refuses with{" "}
+        <code className={C}>hand_edited</code> — edit it by hand or restore a managed version first.
       </p>
 
       <h3 id="backup-not-verified" className="text-base font-bold mt-8 mb-3 text-foreground">
@@ -1725,23 +1732,29 @@ ezz service status       # Operator folder access: ok`}</CodeBlock>
       <p className="text-sm text-muted leading-relaxed mb-2">
         <strong className="text-foreground">Symptom.</strong> The daemon log has{" "}
         <code className={C}>[nginx] config upgrade: failed - &lt;reason&gt;</code> instead of{" "}
-        <code className={C}>done - regenerated N, hand-edited left alone M</code>.
+        <code className={C}>done - regenerated N, hand-edited left alone M</code>, or{" "}
+        <code className={C}>[nginx] catch-all upgrade: failed - &lt;reason&gt;</code> instead of{" "}
+        <code className={C}>[nginx] catch-all upgrade: done</code>.
       </p>
       <p className="text-sm text-muted leading-relaxed mb-2">
-        <strong className="text-foreground">Cause.</strong> The first time the daemon starts after upgrading to
-        1.4.10 it updates managed domain configs once to add the ACME challenge location on port 443. It backs
-        every file up first, writes all of them, runs one <code className={C}>nginx -t</code> and reloads. If the
-        test fails it restores every file byte for byte and reloads nothing. A failure means nginx rejected the
-        regenerated config or the files could not be written; the previous files are back and the upgrade will try
-        again at the next daemon start.
+        <strong className="text-foreground">Cause.</strong> The first time the daemon starts after
+        upgrading to a new package version it updates managed domain configs once to add the ACME
+        challenge location on port 443, and regenerates an enabled catch-all once so its port 80 and
+        443 blocks include <code className={C}>/.well-known/acme-challenge/</code>. Each step backs every
+        file up first, writes them, runs one <code className={C}>nginx -t</code> and reloads. If the
+        test fails it restores every file byte for byte and reloads nothing; a passed test with a
+        failed reload keeps the tested file and marks it pending. A failure means nginx rejected the
+        regenerated config or the files could not be written; the previous files are back and the
+        upgrade will try again at the next daemon start.
       </p>
       <p className="text-sm text-muted leading-relaxed mb-8">
-        <strong className="text-foreground">Fix.</strong> Read the reason on the line — it is nginx&apos;s own
-        error. Fix the nginx problem it names (often an unrelated broken config or a missing certificate file),
-        check permissions on the nginx folder (on Windows Server run <code className={C}>ezz service repair</code>{" "}
-        from an Administrator PowerShell), then restart the service with{" "}
-        <code className={C}>ezz service restart</code>. Hand-edited configs are never touched: if they are
-        counted under <em>hand-edited left alone</em>, add the challenge location with the one-click fix.
+        <strong className="text-foreground">Fix.</strong> Read the reason on the line — it is
+        nginx&apos;s own error. Fix the nginx problem it names (often an unrelated broken config or a
+        missing certificate file), check permissions on the nginx folder (on Windows Server run{" "}
+        <code className={C}>ezz service repair</code> from an Administrator PowerShell), then restart
+        the service with <code className={C}>ezz service restart</code>. Hand-edited configs are never
+        touched: if they are counted under <em>hand-edited left alone</em>, add the challenge location
+        with the one-click fix.
       </p>
 
       <h3 id="pm2-boot-restore" className="text-base font-bold mt-8 mb-3 text-foreground">
@@ -1755,26 +1768,485 @@ ezz service status       # Operator folder access: ok`}</CodeBlock>
         <code className={C}>already running</code>, <code className={C}>pm2 not installed</code>,{" "}
         <code className={C}>no dump</code>, <code className={C}>pm2-startup handles boot</code>,{" "}
         <code className={C}>service_account</code>, <code className={C}>test mode</code>,{" "}
-        <code className={C}>resurrect failed: &lt;detail&gt;</code> or a timeout.
+        <code className={C}>resurrect failed: &lt;detail&gt;</code> or a timeout. On Windows Server with
+        the operator helper installed, the helper log has{" "}
+        <code className={C}>[operator-helper] boot restore: resurrected</code> or{" "}
+        <code className={C}>[operator-helper] boot restore: skipped (&lt;reason&gt;)</code>.
       </p>
       <p className="text-sm text-muted leading-relaxed mb-2">
         <strong className="text-foreground">Cause.</strong> On Linux and Windows Personal the daemon tries once on
         its first start after a server reboot to restore the saved PM2 app list when PM2 is installed, its
-        daemon is not running and <code className={C}>dump.pm2</code> exists and is not empty. Later restarts
+        daemon is not running and <code className={C}>dump.pm2</code> exists and is not empty. On Windows
+        Server the installed operator helper does the same on its first start after the OS boot, running{" "}
+        <code className={C}>pm2 resurrect</code> then <code className={C}>pm2 save</code>. Later restarts
         never restore, so apps you stopped stay stopped. It can be turned off in Settings → General or with{" "}
         <code className={C}>ezz processes boot-restore off</code>. It never starts a PM2 daemon to read status
-        and never throws. On Windows Server it always skips with <code className={C}>service_account</code>; the
-        operator helper is planned for 1.4.11.
+        and never throws. Without the operator helper Windows Server still skips with{" "}
+        <code className={C}>service_account</code>.
       </p>
       <p className="text-sm text-muted leading-relaxed mb-8">
         <strong className="text-foreground">Fix.</strong> <em>resurrected</em> is good. <em>skipped - no dump</em>:
         run <code className={C}>pm2 save</code> as the account that owns PM2. <em>pm2 not installed</em>: run{" "}
         <code className={C}>npm i -g pm2</code>. <em>pm2-startup handles boot</em>: PM2&apos;s own systemd unit is
-        enabled, so Easy DevOps leaves it alone. <em>resurrect failed</em>: read the detail and run{" "}
+        enabled, so Easy DevOps leaves it alone. <em>service_account</em> on Windows Server: install the
+        operator helper (<code className={C}>ezz operator install</code>, Administrator PowerShell) to enable
+        boot restore there. <em>resurrect failed</em>: read the detail and run{" "}
         <code className={C}>pm2 resurrect</code> as that account to see the full output; check{" "}
         <code className={C}>dump.pm2</code> in that account&apos;s <code className={C}>PM2_HOME</code>. If boot
         restore is turned off, turn it on in Settings → General or with{" "}
         <code className={C}>ezz processes boot-restore on</code>.
+      </p>
+
+      <h3 id="updating-windows-ebusy" className="text-base font-bold mt-8 mb-3 text-foreground">
+        Updating on Windows fails with EBUSY
+        <span className={badgeCurrent}>new in this release</span>
+      </h3>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Symptom.</strong> <code className={C}>ezz update</code> or
+        Settings → Update on Windows fails at the npm step with{" "}
+        <code className={C}>EBUSY: resource busy or locked</code> on a path such as{" "}
+        <code className={C}>...\npm\node_modules\easy-devops</code>. The failure reports{" "}
+        <code className={C}>Nothing changed: easy-devops@&lt;from&gt; is intact.</code> and lists
+        blocking processes; the PM2 God Daemon may appear because its working directory is the npm
+        package folder.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Cause.</strong> Windows locks files in the folder npm has
+        to replace. The usual holders are the PM2 daemon (its process working directory, executable
+        or a loaded module is inside the package folder) or a lingering{" "}
+        <code className={C}>ezz</code> / dashboard process started from the installed copy. Easy
+        DevOps now detects holders by PID, name, command line, working directory and loaded modules
+        and logs each one with its fix before npm runs; it <strong className="text-foreground">never
+        kills a process</strong>. The detached update worker already waits for the window that
+        started the update to exit, so a normal update no longer blocks itself.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Fix.</strong> Close what holds the package folder, then
+        install again. The old version is intact and nothing changed:
+      </p>
+      <CodeBlock lang="powershell" filename="PowerShell">{`# 1. If the PM2 God Daemon holds the package folder (apps restart for a few seconds)
+cd C:\
+pm2 save
+pm2 update
+
+# 2. Close any lingering ezz or dashboard window the failure listed
+
+# 3. Install the same version again
+npm install -g easy-devops@<version>
+
+# 4. Only if the service is not running
+ezz service repair`}</CodeBlock>
+      <p className="text-sm text-muted leading-relaxed mb-8">
+        The failure record is in <code className={C}>update-status.json</code> and the full output in{" "}
+        <code className={C}>&lt;dataDir&gt;/logs/update.log</code>. The next{" "}
+        <code className={C}>ezz</code> start prints a one-time summary of the finished run. For the
+        older native-module variant (<code className={C}>better_sqlite3.node</code>) see{" "}
+        <a href="#npm-ebusy" className="text-primary hover:underline">npm fails with EBUSY on
+        better_sqlite3.node</a>.
+      </p>
+
+      <h3 id="nginx-access-denied" className="text-base font-bold mt-8 mb-3 text-foreground">
+        nginx reload failed: Access is denied
+        <span className={badgeCurrent}>new in this release</span>
+      </h3>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Symptom.</strong> On Windows Server a reload fails with{" "}
+        <code className={C}>OpenEvent(...) failed (5: Access is denied)</code> or{" "}
+        <code className={C}>Access is denied</code>. The message says nginx is owned by another
+        account, not the Easy DevOps service, so it cannot be signalled. A certificate renewal can
+        fail at the nginx reload step with this cause, and the new files stay on disk.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Cause.</strong> On Windows nginx is signalled through a
+        named kernel event. nginx started from your Startup folder or as SYSTEM cannot be opened by{" "}
+        <code className={C}>NT SERVICE\EasyDevOps</code>. The same happens if the service started
+        nginx and your account tries to signal it without service-managed nginx.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-8">
+        <strong className="text-foreground">Fix.</strong> In an Administrator PowerShell on the
+        server:
+      </p>
+      <CodeBlock lang="powershell" filename="Administrator PowerShell">{`ezz nginx status                 # shows Nginx owner and any Startup entries
+ezz nginx startup-cleanup --confirm   # move Startup entries to backup, disable tasks/services
+ezz nginx owner-fix --confirm         # briefly stops nginx, starts it under the service
+# or turn on Settings -> Service: "nginx is managed by the service"
+#   and "Start nginx with the service"`}</CodeBlock>
+      <p className="text-sm text-muted leading-relaxed mb-8">
+        The owner fix sets both settings, verifies the new owner, and restores nginx and the previous
+        settings if anything fails. A renewal succeeds only when the served certificate is the new
+        one; run it again after the fix.
+      </p>
+
+      <h3 id="nginx-owner-startup" className="text-base font-bold mt-8 mb-3 text-foreground">
+        Nginx owner is not the service / leftover Startup entry
+        <span className={badgeCurrent}>new in this release</span>
+      </h3>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Symptom.</strong> <code className={C}>ezz nginx status</code>{" "}
+        or <code className={C}>ezz service status</code> prints{" "}
+        <code className={C}>Nginx owner: &lt;name&gt; (not the service — nginx is running as …)</code>{" "}
+        and one or more <code className={C}>Nginx startup entry: shortcut|script|task|service …</code>{" "}
+        lines. The dashboard shows the same banner; the Hub reports{" "}
+        <code className={C}>nginx:status.owner</code>.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Cause.</strong> nginx was started by a Startup shortcut
+        or script, a scheduled task or another service, or nginx is still installed/launched by an
+        older setup. Easy DevOps detects these read-only and never deletes them.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-8">
+        <strong className="text-foreground">Fix.</strong> Run{" "}
+        <code className={C}>ezz nginx startup-cleanup --confirm</code> to move Startup shortcuts and
+        scripts to <code className={C}>&lt;dataDir&gt;/nginx-backups/startup/&lt;YYYY-MM-DD&gt;/</code>{" "}
+        (copy, verify, remove — never delete) and to export task XML / service config before
+        disabling them. Then run <code className={C}>ezz nginx owner-fix --confirm</code> or turn on
+        Settings → Service → &quot;nginx is managed by the service&quot; (and optionally &quot;Start
+        nginx with the service&quot;). Confirm `ezz nginx status` shows{" "}
+        <code className={C}>Nginx owner: NT SERVICE\EasyDevOps</code>.
+      </p>
+
+      <h3 id="pending-nginx-apply" className="text-base font-bold mt-8 mb-3 text-foreground">
+        Saved changes not applied yet
+        <span className={badgeCurrent}>new in this release</span>
+      </h3>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Symptom.</strong> The dashboard shows a{" "}
+        <strong className="text-foreground">Saved changes not applied yet</strong> banner with a
+        Reload button on Overview, Nginx, Domains or SSL; <code className={C}>ezz service status</code>{" "}
+        or <code className={C}>ezz nginx status</code> prints{" "}
+        <code className={C}>Saved changes not applied yet - nginx has not reloaded them (&lt;reason&gt;). Run: ezz nginx reload</code>;
+        the Hub receives <code className={C}>service:state.pendingNginxApply</code>. A CLI write
+        exits 1 with <code className={C}>Saved, but nginx did not take it — reload failed: …</code>{" "}
+        while <code className={C}>saved: true, applied: false</code>.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Cause.</strong> The file passed <code className={C}>nginx -t</code>{" "}
+        and stays on disk, but nginx did not reload it — the reload failed (often Access denied
+        because nginx belongs to another account, or a service channel problem), nginx is stopped,
+        or the managed service was unreachable. The marker is{" "}
+        <code className={C}>&lt;dataDir&gt;/nginx-pending-apply.json</code> with reason{" "}
+        <code className={C}>reload_failed</code>, <code className={C}>nginx_stopped</code> or{" "}
+        <code className={C}>service_unreachable</code>. A failed <code className={C}>nginx -t</code>{" "}
+        is different: the previous bytes were restored and nothing is pending.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-8">
+        <strong className="text-foreground">Fix.</strong> Read the exact error in the banner or
+        status line, fix its cause (for Access denied see{" "}
+        <a href="#nginx-access-denied" className="text-primary hover:underline">nginx reload Access is
+        denied</a>), start nginx if it is stopped, then run <code className={C}>ezz nginx reload</code>{" "}
+        or press Reload in the dashboard. Any successful reload clears the marker.
+      </p>
+
+      <h3 id="nginx-file-mismatch" className="text-base font-bold mt-8 mb-3 text-foreground">
+        &quot;The nginx file does not match this domain&apos;s settings&quot;
+        <span className={badgeCurrent}>new in this release</span>
+      </h3>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Symptom.</strong> The dashboard or API shows{" "}
+        <strong className="text-foreground">The nginx file does not match this domain&apos;s
+        settings</strong> with a diff and a <strong className="text-foreground">Rewrite from
+        settings</strong> action; <code className={C}>ezz domains list</code> marks{" "}
+        <code className={C}>nginx file does not match settings — ezz domains rewrite &lt;name&gt;</code>.
+        A served-certificate check may say <code className={C}>fingerprint-differs</code>,{" "}
+        <code className={C}>other-file-serves</code> or <code className={C}>no-https-server-block</code>.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Cause.</strong> A managed domain config file differs
+        from what the stored settings would generate (edited outside Easy DevOps, or settings changed
+        without regenerating the file). hand-edited files are reported as{" "}
+        <code className={C}>hand-edited</code> and are never overwritten silently. Another file may
+        be serving the name on 443, or the domain&apos;s file may have no 443 server block.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-8">
+        <strong className="text-foreground">Fix.</strong> Run{" "}
+        <code className={C}>ezz domains rewrite &lt;name&gt;</code> (dashboard: Rewrite from
+        settings; API: <code className={C}>POST /api/domains/:name/rewrite-config</code>). It backs
+        up, writes, runs <code className={C}>nginx -t</code> and reloads; a failed test restores the
+        old file, a failed reload leaves the tested file pending. A hand-edited file needs
+        confirmation or <code className={C}>--overwrite</code> (manual version backed up first). If
+        another file defines the same name, resolve that with{" "}
+        <a href="#nginx-conflicts" className="text-primary hover:underline">ezz nginx conflicts</a>{" "}
+        or give the domain a port-443 block.
+      </p>
+
+      <h3 id="nginx-warnings" className="text-base font-bold mt-8 mb-3 text-foreground">
+        nginx -t accepted the configuration with warnings
+        <span className={badgeCurrent}>new in this release</span>
+      </h3>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Symptom.</strong> A config change succeeds and also says{" "}
+        <code className={C}>nginx accepted the configuration with N warnings:</code> followed by{" "}
+        <code className={C}>[warn]</code> lines (for example `conflicting server name`).
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Cause.</strong> nginx prints warnings for non-fatal
+        problems. Warnings never fail the test and never trigger a restore; Windows now returns
+        nginx&apos;s own exit code, and warnings are collected separately from error text. They are
+        shown separately in CLI, API results and JSON as <code className={C}>warnings</code>.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-8">
+        <strong className="text-foreground">Fix.</strong> Nothing is broken, but read the warning:
+        a conflicting server name means a later file for that name is ignored — see{" "}
+        <a href="#nginx-conflicts" className="text-primary hover:underline">conflicting server
+        names</a>. Other warnings usually point at a deprecated directive or a duplicate listen.
+      </p>
+
+      <h3 id="nginx-conflicts" className="text-base font-bold mt-8 mb-3 text-foreground">
+        Conflicting server name / legacy certbot config
+        <span className={badgeCurrent}>new in this release</span>
+      </h3>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Symptom.</strong> <code className={C}>nginx -t</code> warns{" "}
+        <code className={C}>conflicting server name &quot;…&quot; ignored</code>; the dashboard shows a
+        conflicts panel; <code className={C}>ezz nginx conflicts</code> lists a name with a used file
+        and one or more duplicates marked legacy or managed.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Cause.</strong> Two files define the same{" "}
+        <code className={C}>server_name</code> on the same port. nginx uses the first loaded file and
+        ignores later ones. A leftover certbot config is usually the legacy duplicate.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-8">
+        <strong className="text-foreground">Fix.</strong> List the conflicts and move a non-winning
+        legacy duplicate into the backup folder:
+      </p>
+      <CodeBlock lang="powershell" filename="PowerShell">{`ezz nginx conflicts
+ezz nginx conflicts resolve example.com C:\\nginx\\conf.d\\old-certbot.conf --confirm`}</CodeBlock>
+      <p className="text-sm text-muted leading-relaxed mb-8">
+        The file moves to <code className={C}>&lt;nginxDir&gt;/conf/easy-devops-backup/&lt;YYYY-MM-DD&gt;/</code>{" "}
+        (never deleted), then nginx is tested and reloaded; a failed test or reload restores it. A
+        managed duplicate is refused with <code className={C}>not_legacy</code> — edit or delete that
+        domain in Easy DevOps. API: <code className={C}>GET /api/nginx/conflicts</code> and{" "}
+        <code className={C}>POST /api/nginx/conflicts/resolve</code>.
+      </p>
+
+      <h3 id="backslash-cert-paths" className="text-base font-bold mt-8 mb-3 text-foreground">
+        Backslash certificate paths in the nginx file
+        <span className={badgeCurrent}>new in this release</span>
+      </h3>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Symptom.</strong> The dashboard or{" "}
+        <code className={C}>ezz domains list</code> warns{" "}
+        <code className={C}>nginx file has backslash certificate paths — save the domain to rewrite
+        it with forward slashes</code> (API <code className={C}>sslPathWarning</code>).
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Cause.</strong> The real nginx file contains backslashes
+        in <code className={C}>ssl_certificate</code> / <code className={C}>ssl_certificate_key</code>{" "}
+        (which nginx treats as escapes). The warning is computed from the real file text only, so
+        stored settings with old backslashes no longer cause a false warning.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-8">
+        <strong className="text-foreground">Fix.</strong> Save the domain again (dashboard, CLI or
+        Hub) — stored <code className={C}>ssl.certPath</code> and{" "}
+        <code className={C}>ssl.keyPath</code> are normalised to forward slashes on every create and
+        update and on <code className={C}>ezz service repair</code>. Active managed files with real
+        backslashes are converted on Windows through the shared pipeline (backup, write,{" "}
+        <code className={C}>nginx -t</code>, reload; restore on failed test, pending on failed
+        reload). Disabled files are listed only; hand-edited files are reported only.
+      </p>
+
+      <h3 id="unmanaged-certificates" className="text-base font-bold mt-8 mb-3 text-foreground">
+        Unmanaged certificates (C:/certbot/live/...)
+        <span className={badgeCurrent}>new in this release</span>
+      </h3>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Symptom.</strong> The SSL page shows an UNMANAGED
+        CERTIFICATES warning, <code className={C}>ezz ssl list</code> prints an unmanaged section, or{" "}
+        <code className={C}>ezz ssl unmanaged</code> lists a certificate path such as{" "}
+        <code className={C}>C:/certbot/live/example.com/fullchain.pem</code> with EXPIRED or NEAR
+        EXPIRY (14 days or less).
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Cause.</strong> An active nginx file references a
+        certificate stored outside <code className={C}>sslDir</code>. Easy DevOps does not manage or
+        renew it.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-8">
+        <strong className="text-foreground">Fix.</strong> Take it over:{" "}
+        <code className={C}>ezz ssl take-over &lt;file|domain&gt; [--confirm] [--domain &lt;name&gt;]</code>{" "}
+        or the dashboard&apos;s <strong className="text-foreground">Take over with Easy DevOps</strong>{" "}
+        button (API <code className={C}>POST /api/ssl/unmanaged/take-over</code>). It issues a managed
+        certificate for the name through the normal issue path, then points the nginx file at the
+        managed files with backup, <code className={C}>nginx -t</code>, reload and restore on
+        failure. An issuance failure changes nothing. API list:{" "}
+        <code className={C}>GET /api/ssl/unmanaged</code>.
+      </p>
+
+      <h3 id="cloudflare-origin-errors" className="text-base font-bold mt-8 mb-3 text-foreground">
+        Cloudflare 520, 521, 522 or 525 while issuing a certificate
+        <span className={badgeCurrent}>new in this release</span>
+      </h3>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Symptom.</strong> Preflight or the public challenge check
+        reports <code className={C}>Cloudflare could not get a response ... (HTTP 520)</code>,{" "}
+        <code className={C}>this server refused the connection ... (HTTP 521)</code>,{" "}
+        <code className={C}>connection timeout ... (HTTP 522)</code> or{" "}
+        <code className={C}>could not complete a TLS handshake ... (HTTP 525)</code>.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Cause.</strong> Cloudflare reports the error on its own
+        origin connection: 520 means no/empty response (often the old catch-all closed the challenge
+        path), 521 the origin refused or is down, 522 a timeout, 525 a TLS handshake failure (the
+        catch-all rejects TLS for unknown names).
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-8">
+        <strong className="text-foreground">Fix.</strong> Make sure the catch-all has the challenge
+        location on ports 80 and 443 (turn reject-unknown on again or let the once-per-version
+        upgrade run), start nginx and check port 80/443 and the firewall. For 525 use the HTTP-01
+        challenge on port 80 (turn off Cloudflare &quot;Always Use HTTPS&quot; while issuing) or add
+        the domain&apos;s config first.
+      </p>
+
+      <h3 id="cloudflare-redirect-loop" className="text-base font-bold mt-8 mb-3 text-foreground">
+        Cloudflare Flexible redirect loop warning
+        <span className={badgeCurrent}>new in this release</span>
+      </h3>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Symptom.</strong> Saving a domain behind Cloudflare with
+        the HTTP → HTTPS redirect on returns a warning with{" "}
+        <code className={C}>code: &quot;cloudflare_redirect_loop&quot;</code> (it is not an error and
+        the save succeeds).
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Cause.</strong> Cloudflare&apos;s SSL/TLS mode is
+        Flexible: Cloudflare talks HTTP to this server while nginx redirects HTTP to HTTPS, so the
+        redirect loops.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-8">
+        <strong className="text-foreground">Fix.</strong> Set Cloudflare SSL/TLS encryption mode to{" "}
+        <strong className="text-foreground">Full (strict)</strong>. See{" "}
+        <a href="/docs/ssl#cloudflare-ssl" className="text-primary hover:underline">Cloudflare SSL
+        modes</a>.
+      </p>
+
+      <h3 id="operator-helper-failed" className="text-base font-bold mt-8 mb-3 text-foreground">
+        Operator helper: not installed, stopped, failed or version mismatch
+        <span className={badgeCurrent}>new in this release</span>
+      </h3>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Symptom.</strong> <code className={C}>ezz service status</code>{" "}
+        prints one of:{" "}
+        <code className={C}>Operator helper: not installed (optional) - install with ezz operator install from an Administrator PowerShell</code>,{" "}
+        <code className={C}>Operator helper: stopped - start it with ezz operator start (Administrator PowerShell)</code>,{" "}
+        <code className={C}>Operator helper: failed - &lt;reason&gt;</code>, or{" "}
+        <code className={C}>Operator helper: failed - version mismatch (helper v…, service v…). Fix: run ezz service repair from an Administrator PowerShell</code>.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Cause.</strong> The helper is optional and Windows Server
+        only; it is never installed by install, repair, recover or update. A helper failure never
+        breaks the service — without it Hub process actions and deploys are refused with{" "}
+        <code className={C}>service_account</code> and service-owned nginx cannot be reached. A
+        version mismatch means the helper task runs a different Easy DevOps version than the service
+        (usually after an update).
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-8">
+        <strong className="text-foreground">Fix.</strong> In an Administrator PowerShell:
+      </p>
+      <CodeBlock lang="powershell" filename="Administrator PowerShell">{`ezz operator status
+ezz operator install          # first time (optional)
+ezz operator start            # or restart
+ezz operator logs             # last 50 lines (--lines N)
+ezz service repair            # after a version mismatch or update
+ezz operator uninstall        # remove task and helper files only`}</CodeBlock>
+      <p className="text-sm text-muted leading-relaxed mb-8">
+        The helper log is <code className={C}>&lt;dataDir&gt;/logs/operator-helper.log</code>; the
+        status heartbeat is <code className={C}>&lt;dataDir&gt;/operator-helper/status.json</code>.
+        If the key ACL read-back failed, nothing was registered — fix the data directory permissions
+        and run install again. See{" "}
+        <a href="/docs/windows-server#operator-helper" className="text-primary hover:underline">the
+        operator helper</a> for what it can run.
+      </p>
+
+      <h3 id="unused-renewal" className="text-base font-bold mt-8 mb-3 text-foreground">
+        Renewal says &quot;not used&quot; and sends no failure alert
+        <span className={badgeCurrent}>new in this release</span>
+      </h3>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Symptom.</strong> Renewing a certificate returns{" "}
+        <code className={C}>not used: SSL is off for this domain (or no file uses it)</code> with{" "}
+        <code className={C}>skipped: &quot;unused&quot;</code> and <code className={C}>notUsed: true</code>{" "}
+        (CLI exits 0, renew-all prints <code className={C}>○</code>). Automatic renewal records no
+        failure and sends no alert.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Cause.</strong> No enabled domain has SSL on for that
+        certificate and no active nginx config references its files (for example the domain was
+        disabled, SSL was turned off, or nginx still points at an unmanaged path).
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-8">
+        <strong className="text-foreground">Fix.</strong> This is a note, not a failure. If the
+        certificate should be renewed, enable SSL on its domain or point its nginx config at the
+        managed certificate (for an outside path, use{" "}
+        <a href="#unmanaged-certificates" className="text-primary hover:underline">Take over with
+        Easy DevOps</a>), then renew again. A previous failed renewal state for an unused
+        certificate is cleared automatically.
+      </p>
+
+      <h3 id="operator-task-xml-malformed" className="text-base font-bold mt-8 mb-3 text-foreground">
+        Windows Server: ezz operator install fails with ERROR: The task XML is malformed
+        <span className={badgeCurrent}>new in this release</span>
+      </h3>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Symptom.</strong> On Windows Server,{" "}
+        <code className={C}>ezz operator install</code> from an Administrator PowerShell stops at task
+        registration with <code className={C}>ERROR: The task XML is malformed</code> from{" "}
+        <code className={C}>schtasks.exe /Create /XML</code>, even though the task XML is well formed.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Cause.</strong> 1.4.11 wrote the generated task XML as UTF-8
+        with an <code className={C}>encoding=&quot;UTF-8&quot;</code> declaration, but{" "}
+        <code className={C}>schtasks.exe /Create /XML</code> reads the file as UTF-16 LE with a BOM, so it
+        rejected it.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Fix.</strong> Update to 1.4.12 or later, then run both
+        commands from an Administrator PowerShell:
+      </p>
+      <CodeBlock lang="powershell" filename="Administrator PowerShell">{`ezz operator install --dry-run   # validate and print the task definition, account and launch target
+ezz operator install`}</CodeBlock>
+      <p className="text-sm text-muted leading-relaxed mb-8">
+        <code className={C}>--dry-run</code> registers nothing and needs no elevation. 1.4.12 writes{" "}
+        <code className={C}>&lt;?xml version=&quot;1.0&quot; encoding=&quot;UTF-16&quot;?&gt;</code> and{" "}
+        <code className={C}>&lt;Task version=&quot;1.3&quot; ...&gt;</code> as UTF-16 LE with a BOM and
+        validates the XML before registering (the deployment tests validate it against the official Task
+        Scheduler schema). If registration still fails, the generated XML is kept at{" "}
+        <code className={C}>C:\ProgramData\easy-devops\logs\operator-task-failed.xml</code> (no secrets —
+        only the task definition) and the exact <code className={C}>schtasks</code> output and path are
+        printed (JSON: <code className={C}>failedXmlPath</code> and <code className={C}>output</code>).
+        Nothing is left half-installed: no key, no copied pipe-host script, no task and no recorded install,
+        so status stays &quot;not installed&quot;; a pre-existing helper&apos;s key, script and task are left
+        untouched. Inspect the kept XML and the exact output, fix the cause, then run{" "}
+        <code className={C}>ezz operator install</code> again.
+      </p>
+
+      <h3 id="elevated-powershell-join-path" className="text-base font-bold mt-8 mb-3 text-foreground">
+        Elevated PowerShell prints Join-Path : Cannot bind argument to parameter &apos;Path&apos; because it is null
+        <span className={badgeCurrent}>new in this release</span>
+      </h3>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Symptom.</strong> On Windows Server 1.4.11, every elevated
+        relaunch or install window printed{" "}
+        <code className={C}>
+          Join-Path : Cannot bind argument to parameter &apos;Path&apos; because it is null.
+        </code>{" "}
+        at the <code className={C}>PSModulePath</code> line.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Cause.</strong> The elevated window cleared inherited variables
+        and rebuilt a small subset from the Machine registry; when the{" "}
+        <code className={C}>ProgramFiles</code> Machine lookup was empty,{" "}
+        <code className={C}>$env:ProgramFiles</code> was null and <code className={C}>Join-Path</code>{" "}
+        bound a null path.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-8">
+        <strong className="text-foreground">Fix.</strong> Update to 1.4.12 or later; no action is needed.
+        The elevated window still clears inherited variables, then loads the full Machine environment from
+        Windows, resolves standard folders with{" "}
+        <code className={C}>[Environment]::GetFolderPath</code> and guarded fallbacks, skips any path that
+        cannot be resolved, and builds <code className={C}>PSModulePath</code> only from resolved folders.
+        The same prologue is in the elevated service-install body, and the nginx download/extract commands
+        no longer use an unchecked <code className={C}>$env:TEMP</code>. The error is gone automatically.
       </p>
 
       <h3 id="cmd-vs-powershell" className="text-base font-bold mt-8 mb-3 text-foreground">
