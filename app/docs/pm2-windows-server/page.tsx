@@ -143,8 +143,15 @@ export default function Pm2WindowsServerPage() {
         <div className="mb-1 font-mono text-[10px] uppercase tracking-[0.16em] text-amber-500">note</div>
         <p className="text-muted leading-relaxed">
           This is why the Hub shows <code className={C}>PM2 runs under the user admin; the Easy DevOps
-          service (NT SERVICE\EasyDevOps) cannot see it.</code> It is a statement about accounts, not
-          about a missing installation.
+          service (&lt;live account&gt;) cannot see it.</code> — for example{" "}
+          <code className={C}>NT AUTHORITY\SYSTEM</code> when the service runs as LocalSystem. It is a
+          statement about accounts, not about a missing installation.{" "}
+          <strong className="text-foreground">1.4.13:</strong> the operator helper accepts the live
+          service account by SID (in addition to <code className={C}>NT SERVICE\EasyDevOps</code>), so
+          a connected helper makes Hub process actions and deploys work whatever account the service
+          runs as. When the helper is running but the service is not connected, the refusal says{" "}
+          <code className={C}>the operator helper is running but the service is not connected: &lt;reason&gt;</code>{" "}
+          with how to reconnect instead of telling you to install it.
         </p>
       </div>
 
@@ -194,12 +201,16 @@ export default function Pm2WindowsServerPage() {
         With the operator recorded, the Hub shows the exact sentence and next step. Without it the
         texts are still honest and name the gap:
       </p>
-      <CodeBlock lang="text" filename="Hub - PM2 unavailable">{`PM2 runs under the user admin; the Easy DevOps service (NT SERVICE\\EasyDevOps) cannot see it.
+      <CodeBlock lang="text" filename="Hub - PM2 unavailable">{`PM2 runs under the user admin; the Easy DevOps service (NT AUTHORITY\\SYSTEM) cannot see it.
 Manage these apps on the server as admin (the Easy DevOps dashboard there, or pm2 list).
 Hub process actions and Hub deploys need that PM2, so this server refuses them.
 
+# with a connected helper the refusal names the missing channel instead:
+PM2 runs under the user admin; the Easy DevOps service (NT AUTHORITY\\SYSTEM) cannot see it:
+the operator helper is running but the service is not connected: <reason>.
+
 # or, when install/repair could not record the account:
-PM2 runs under the account that started it; the Easy DevOps service (NT SERVICE\\EasyDevOps) cannot see it.
+PM2 runs under the account that started it; the Easy DevOps service (NT AUTHORITY\\SYSTEM) cannot see it.
 Run ezz service repair in an Administrator PowerShell, signed in as the user who runs PM2,
 so the Hub can name that user. Manage the apps on the server meanwhile.`}</CodeBlock>
       <p className="text-sm text-muted leading-relaxed mb-4">
@@ -224,7 +235,7 @@ so the Hub can name that user. Manage the apps on the server meanwhile.`}</CodeB
       </ul>
 
       <h2 id="helper" className="text-xl font-bold mt-10 mb-4 text-foreground">
-        The operator helper and your PM2{" "}<VersionBadge kind="added" version="1.4.11" />{" "}<VersionBadge kind="changed" version="1.4.12" />
+        The operator helper and your PM2{" "}<VersionBadge kind="added" version="1.4.11" />{" "}<VersionBadge kind="changed" version="1.4.12" />{" "}<VersionBadge kind="changed" version="1.4.13" />
       </h2>
       <p className="text-sm text-muted leading-relaxed mb-4">
         The operator helper is optional and opt-in on Windows Server. Install, repair, recover and

@@ -56,7 +56,6 @@ export default function MaintenancePage() {
         <li>Phases are <code className={C}>starting</code>, <code className={C}>stopping</code>, <code className={C}>updating</code>, <code className={C}>restarting</code>, then <code className={C}>done</code> or <code className={C}>failed</code>. A worker that disappears leaves the run as <code className={C}>interrupted</code> (no heartbeat for 45 seconds), never as still running.</li>
         <li>
           <strong className="text-foreground">On Windows the npm step runs in a detached update worker.</strong>{" "}
-          <VersionBadge kind="added" version="1.4.11" />{" "}
           The caller stops the service, writes a handoff record to <code className={C}>update-status.json</code>{" "}
           and starts the worker, then exits so the package folder is free. The worker waits for the caller
           (up to 60 seconds), runs <code className={C}>npm install -g easy-devops@&lt;version&gt;</code> in a

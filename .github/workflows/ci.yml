@@ -2,6 +2,9 @@
 #
 # The docs package has no committed lockfile (package-lock.json is gitignored)
 # and no ESLint config, so this installs with npm and only builds.
+# After the build, CI checks that the synced changelog is current and runs the
+# site-wide layout gate (all /docs pages at 1280/1440/1920/mobile in headless
+# Chrome on the built site) before any deploy.
 name: CI
 
 on:
@@ -24,10 +27,16 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Install dependencies
         run: npm install
 
       - name: Build
         run: npm run build
+
+      - name: Changelog sync check
+        run: npm run check:changelog
+
+      - name: Layout check (headless Chrome)
+        run: npm run check:layout

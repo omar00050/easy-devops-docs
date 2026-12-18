@@ -60,7 +60,7 @@ export default function CmdTable({ groups }: { groups: CmdGroup[] }) {
             ><path d="M6 9l6 6 6-6" /></svg>
           </button>
           {openSections[gi] && (
-            <div className="overflow-hidden">
+            <div className="overflow-x-auto">
               <table className="w-full text-sm border-collapse">
                 <thead>
                   <tr>

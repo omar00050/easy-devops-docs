@@ -182,7 +182,8 @@ export default function WindowsServerPage() {
       <h2 id="operator-helper" className="text-xl font-bold mt-10 mb-4 text-foreground">
         The operator helper (opt-in){" "}
         <VersionBadge kind="added" version="1.4.11" />{" "}
-        <VersionBadge kind="changed" version="1.4.12" />
+        <VersionBadge kind="changed" version="1.4.12" />{" "}
+        <VersionBadge kind="changed" version="1.4.13" />
       </h2>
       <p className="text-sm text-muted leading-relaxed mb-4">
         Your PM2 belongs to <em>your</em> account. The service runs as{" "}
@@ -192,6 +193,19 @@ export default function WindowsServerPage() {
         and the Hub control nginx through the service. It is{" "}
         <strong className="text-foreground">opt-in</strong> and{" "}
         <strong className="text-foreground">never installed by install, repair, recover or update</strong>.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        <strong className="text-foreground">The helper accepts the account the service really runs as.</strong>{" "}
+        The WinSW definition names <code className={C}>NT SERVICE\EasyDevOps</code>, but Windows may run the
+        service as another account — on some servers it is LocalSystem,{" "}
+        <code className={C}>NT AUTHORITY\SYSTEM</code>. Since 1.4.13 the helper reads the live service identity
+        (its own token inside the service, <code className={C}>Win32_Service StartName</code> or{" "}
+        <code className={C}>sc qc</code> outside it) and the pipe host accepts that account&apos;s SID in
+        addition to <code className={C}>NT SERVICE\EasyDevOps</code> — always by SID, never by name. It
+        re-reads the identity when it changes (for example after reinstalling the service), on{" "}
+        <code className={C}>ezz operator restart</code> and on <code className={C}>ezz service repair</code>.
+        The HMAC handshake is unchanged and still proves the service; nothing else is accepted. 1.4.13 does
+        not change which account the service runs as.
       </p>
       <p className="text-sm text-muted leading-relaxed mb-4">
         Without it, everything from the previous releases keeps working: the service reports the
@@ -283,15 +297,35 @@ ezz operator uninstall        # removes the task and helper files only
         <code className={C}>&lt;dataDir&gt;/operator-helper/status.json</code> and logs to{" "}
         <code className={C}>&lt;dataDir&gt;/logs/operator-helper.log</code>.
       </p>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        <strong className="text-foreground">Status, stop and the runtime copy (1.4.13).</strong>{" "}
+        <code className={C}>ezz operator status</code> prints{" "}
+        <code className={C}>Operator helper: running, service connected (v1.4.13)</code> or{" "}
+        <code className={C}>Operator helper: running, service not connected: &lt;reason&gt;</code>; refused
+        pipe clients (identity seen and reason) and every handshake failure are written to the helper log, and
+        the service logs each connect attempt and its result.{" "}
+        <code className={C}>ezz operator stop</code> ends the scheduled task, stops the helper&apos;s{" "}
+        <code className={C}>node.exe</code> and its PowerShell pipe host, verifies both are gone and prints
+        the real final state. <code className={C}>ezz service uninstall</code>,{" "}
+        <code className={C}>ezz service repair</code> (and <code className={C}>recover</code>),{" "}
+        <code className={C}>ezz service install</code>, <code className={C}>ezz update</code> and{" "}
+        <code className={C}>ezz runtime update</code> stop a running helper before touching{" "}
+        <code className={C}>runtime\node.exe</code> and start it again afterwards when it was running;
+        uninstall leaves it stopped and says so. <code className={C}>ezz service status</code> prints{" "}
+        <code className={C}>Service account: &lt;live account&gt;</code> and, when it differs from the WinSW
+        XML, <code className={C}>configured as &lt;xml account&gt;, running as &lt;live account&gt;</code>{" "}
+        (information only — nothing is changed).
+      </p>
       <p className="text-sm text-muted leading-relaxed mb-10">
-        <code className={C}>ezz operator uninstall</code> ends and deletes the task and removes{" "}
-        <code className={C}>&lt;dataDir&gt;/operator-helper/</code> (key, script, status). It never
-        touches PM2 apps, nginx or certificates.
+        <code className={C}>ezz operator uninstall</code> stops the helper processes, ends and deletes the
+        task and removes <code className={C}>&lt;dataDir&gt;/operator-helper/</code> (key, script, status).
+        It never touches PM2 apps, nginx or certificates.
       </p>
 
       <h2 id="pipe-host" className="text-xl font-bold mt-10 mb-4 text-foreground">
         The PowerShell pipe host and its checks{" "}
-        <VersionBadge kind="added" version="1.4.11" />
+        <VersionBadge kind="added" version="1.4.11" />{" "}
+        <VersionBadge kind="changed" version="1.4.13" />
       </h2>
       <p className="text-sm text-muted leading-relaxed mb-4">
         Node cannot create a named pipe with the security Windows requires without a native module,
@@ -305,8 +339,9 @@ ezz operator uninstall        # removes the task and helper files only
           <strong className="text-foreground">Private pipe with an explicit DACL.</strong> It creates{" "}
           <code className={C}>\\.\pipe\easy-devops-operator-helper</code> with an explicit pipe
           security descriptor: <code className={C}>SYSTEM</code> full control,{" "}
-          <code className={C}>Administrators</code> full control,{" "}
-          <code className={C}>NT SERVICE\EasyDevOps</code> read/write and the recorded operator SID
+          <code className={C}>Administrators</code> full control, the live service account SID
+          read/write (the SIDs are passed at start with <code className={C}>-ServiceSids</code>, and
+          include <code className={C}>NT SERVICE\EasyDevOps</code>) and the recorded operator SID
           read/write. No <code className={C}>Users</code>, no <code className={C}>Everyone</code>.
           It reads the DACL back and exits non-zero if it does not match. The first instance is
           created with the anti-squatting flag, so another process cannot take the pipe name while
@@ -314,10 +349,12 @@ ezz operator uninstall        # removes the task and helper files only
         </li>
         <li>
           <strong className="text-foreground">Client identity comes from Windows.</strong> For every
-          accepted connection the PowerShell host reads the client&apos;s impersonation name. The
-          service account is tagged as a <em>service</em> channel; the recorded operator account is
-          tagged as an <em>operator</em> channel; anything else is closed. The tag comes from the
-          PowerShell host, never from a message the client sends.
+          accepted connection the PowerShell host reads the client&apos;s impersonation name and
+          translates it to a SID. A client whose SID is one of the accepted service SIDs (the live
+          service account and <code className={C}>NT SERVICE\EasyDevOps</code>) is tagged as a{" "}
+          <em>service</em> channel; the recorded operator SID is tagged as an <em>operator</em>{" "}
+          channel; anything else is closed and logged with the identity seen and the reason. The tag
+          comes from the PowerShell host, never from a message the client sends.
         </li>
         <li>
           <strong className="text-foreground">It never interprets a message.</strong> It relays
@@ -338,9 +375,9 @@ ezz operator uninstall        # removes the task and helper files only
           <strong className="text-foreground">Key file locked down.</strong> The key is 32 random
           bytes (hex) in <code className={C}>&lt;dataDir&gt;/operator-helper/helper.key</code>. Its
           ACL is set with <code className={C}>icacls</code> (inheritance removed; SYSTEM and
-          Administrators full, the service account and operator SID read) and read back; on failure
-          nothing is registered. The key is never logged and never passed in argv - the pipe host
-          receives its path only.
+          Administrators full, the live service SID, <code className={C}>NT SERVICE\EasyDevOps</code>{" "}
+          and the operator SID read) and read back; on failure nothing is registered. The key is
+          never logged and never passed in argv - the pipe host receives its path only.
         </li>
         <li>
           <strong className="text-foreground">Operator sessions can ask for five nginx commands

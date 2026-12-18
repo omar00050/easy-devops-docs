@@ -130,8 +130,9 @@ ezz service restart`}</CodeBlock>
         prints the lines that need action, each with its fix:
       </p>
       <ul className="list-disc pl-5 space-y-1.5 text-sm text-muted leading-relaxed mb-6">
+        <li><strong className="text-foreground">Service account</strong> — <code className={C}>Service account: &lt;live account&gt;</code> (Windows Server): the account the service really runs as, with its SID. When it differs from the WinSW XML, the line adds <code className={C}>configured as &lt;xml account&gt;, running as &lt;live account&gt;</code> — information only, nothing is changed.{" "}<VersionBadge kind="added" version="1.4.13" /></li>
         <li><strong className="text-foreground">Operator folder access</strong> — <code className={C}>ok</code> or <code className={C}>failed - &lt;reason&gt;</code> on Windows Server.{" "}<VersionBadge kind="added" version="1.4.10" /></li>
-        <li><strong className="text-foreground">Operator helper</strong> — <code className={C}>not installed (optional)</code>, <code className={C}>running (v…)</code>, <code className={C}>stopped</code> or <code className={C}>failed</code> with the reason and fix; a version mismatch names <code className={C}>ezz service repair</code>.{" "}<VersionBadge kind="added" version="1.4.11" /></li>
+        <li><strong className="text-foreground">Operator helper</strong> — <code className={C}>not installed (optional)</code>, <code className={C}>running, service connected (v…)</code>, <code className={C}>running, service not connected: &lt;reason&gt;</code>, <code className={C}>stopped</code> or <code className={C}>failed</code> with the reason and fix; a version mismatch names <code className={C}>ezz service repair</code>.{" "}<VersionBadge kind="added" version="1.4.11" />{" "}<VersionBadge kind="changed" version="1.4.13" /></li>
         <li><strong className={C}>Nginx owner</strong> — the account running nginx, or <code className={C}>not running</code>, plus one <code className={C}>Nginx startup entry:</code> line per Startup shortcut/script, task or service that mentions nginx.{" "}<VersionBadge kind="added" version="1.4.11" /></li>
         <li><strong className={C}>Saved changes not applied yet</strong> — nginx has not reloaded a tested config change; the line gives the reason and <code className={C}>ezz nginx reload</code>.{" "}<VersionBadge kind="added" version="1.4.11" /></li>
         <li><strong className={C}>Certificate renewals: N failing</strong> — the failing domain and its reason, shown even without a notification channel.{" "}<VersionBadge kind="added" version="1.4.10" /></li>
@@ -277,7 +278,6 @@ ezz service restart`}</CodeBlock>
         <code className={C}>ezz --dash</code> — finds that your Windows account cannot write the
         nginx or SSL folder. In that case Easy DevOps offers the relaunch; if the folder is still
         denied in the elevated copy, it prints the exact fix instead of pretending.{" "}
-        <VersionBadge kind="changed" version="1.4.10" />
       </p>
       <CodeBlock lang="powershell" filename="PowerShell">{`ezz service install
 This needs administrator rights. Relaunch as administrator? (Y/n)

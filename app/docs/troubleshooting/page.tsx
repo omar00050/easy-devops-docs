@@ -1380,7 +1380,7 @@ ezz service stop`}</CodeBlock>
         always carries a reason. So the Hub shows <code className={C}>Installed: Yes</code>,{" "}
         <code className={C}>Starts: at boot</code> and{" "}
         <code className={C}>PM2 runs under the user admin; the Easy DevOps service
-        (NT SERVICE\EasyDevOps) cannot see it.</code> Without the opt-in operator helper, process
+        (&lt;live account&gt;) cannot see it.</code> Without the opt-in operator helper, process
         actions and Hub deploys are refused with that reason before anything is spawned or written;
         with the helper installed and usable they work through it. A missing field still means
         unknown, never <code className={C}>false</code>.
@@ -2157,6 +2157,52 @@ ezz operator uninstall        # remove task and helper files only`}</CodeBlock>
         and run install again. See{" "}
         <a href="/docs/windows-server#operator-helper" className="text-primary hover:underline">the
         operator helper</a> for what it can run.
+      </p>
+
+      <h3 id="operator-service-not-connected" className="text-base font-bold mt-8 mb-3 text-foreground">
+        Operator helper is installed and running, but Hub deploys and process actions are refused
+        <span className={badgeCurrent}>new in this release</span>
+      </h3>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Symptom.</strong> On Windows Server 1.4.12{" "}
+        <code className={C}>status.json</code> showed <code className={C}>pipeReady: true</code> but{" "}
+        <code className={C}>serviceConnected: false</code>; Hub deploys and process actions were refused
+        and told you to install the operator helper even though it was installed.{" "}
+        <code className={C}>ezz service status</code> said <code className={C}>nt authority\system</code>{" "}
+        was &quot;not the Easy DevOps service&quot;, <code className={C}>ezz operator stop</code> did not
+        stop the helper, and <code className={C}>ezz service uninstall</code> failed with{" "}
+        <code className={C}>EPERM</code> on <code className={C}>runtime\node.exe</code>.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Cause.</strong> The WinSW definition named{" "}
+        <code className={C}>NT SERVICE\EasyDevOps</code>, but Windows actually ran the service as
+        LocalSystem (<code className={C}>NT AUTHORITY\SYSTEM</code>). The pipe host, the refusal messages
+        and the nginx owner check all compared against the virtual account name, so the real service was
+        refused.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className={C}>ezz service status</strong> now prints{" "}
+        <code className={C}>Service account: NT AUTHORITY\SYSTEM</code> and{" "}
+        <code className={C}>configured as NT SERVICE\EasyDevOps, running as NT AUTHORITY\SYSTEM</code>{" "}
+        (information only — 1.4.13 does not change which account the service runs as). The helper reads
+        the live service identity and accepts that SID in addition to <code className={C}>NT SERVICE\EasyDevOps</code>.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Fix.</strong> Update to 1.4.13 and run these from an
+        Administrator PowerShell:
+      </p>
+      <CodeBlock lang="powershell" filename="Administrator PowerShell">{`ezz update                       # or: npm i -g easy-devops@1.4.13
+ezz service repair
+ezz operator restart             # makes the helper re-read the live service identity
+ezz operator status              # expect: Operator helper: running, service connected (v1.4.13)
+ezz service status               # expect: Service account: <live account>`}</CodeBlock>
+      <p className="text-sm text-muted leading-relaxed mb-8">
+        <code className={C}>ezz operator status</code> prints{" "}
+        <code className={C}>running, service not connected: &lt;reason&gt;</code> when the helper is up but
+        the service channel is missing; the refused client identities and handshake failures are in{" "}
+        <code className={C}>&lt;dataDir&gt;/logs/operator-helper.log</code>. To roll back:{" "}
+        <code className={C}>npm i -g easy-devops@1.4.12</code>, then{" "}
+        <code className={C}>ezz service repair</code>.
       </p>
 
       <h3 id="unused-renewal" className="text-base font-bold mt-8 mb-3 text-foreground">

@@ -12,7 +12,8 @@
     "start": "next start",
     "lint": "next lint",
     "sync:changelog": "node scripts/sync-changelog.mjs",
-    "check:changelog": "node scripts/sync-changelog.mjs --check"
+    "check:changelog": "node scripts/sync-changelog.mjs --check",
+    "check:layout": "node scripts/check-layout.mjs"
   },
   "dependencies": {
     "@tailwindcss/postcss": "^4.2.2",

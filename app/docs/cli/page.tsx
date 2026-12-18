@@ -194,17 +194,17 @@ export default function CliPage() {
         </thead>
         <tbody>
           <tr>
-            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">domains list{" "}<VersionBadge kind="added" version="1.4.10" /></td>
+            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">domains list</td>
             <td className="py-2.5 px-4 text-xs text-muted">List domains, their ports and SSL state.</td>
             <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz domains list --json</td>
           </tr>
           <tr className="bg-primary/[0.015]">
-            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">domains add{" "}<VersionBadge kind="added" version="1.4.10" /></td>
+            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">domains add</td>
             <td className="py-2.5 px-4 text-xs text-muted">Interactive: add a domain and write its nginx config.</td>
             <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz domains add</td>
           </tr>
           <tr>
-            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">domains edit &lt;name&gt;{" "}<VersionBadge kind="added" version="1.4.10" /></td>
+            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">domains edit &lt;name&gt;</td>
             <td className="py-2.5 px-4 text-xs text-muted">Interactive: change a domain. A hand-edited file needs <code className={C}>--overwrite</code>.</td>
             <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz domains edit example.com --overwrite</td>
           </tr>
@@ -214,17 +214,17 @@ export default function CliPage() {
             <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz domains rewrite example.com</td>
           </tr>
           <tr>
-            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">domains enable | disable &lt;name&gt;{" "}<VersionBadge kind="added" version="1.4.10" /></td>
+            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">domains enable | disable &lt;name&gt;</td>
             <td className="py-2.5 px-4 text-xs text-muted">Turn a domain on or off without deleting it.</td>
             <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz domains enable example.com<br />ezz domains disable example.com</td>
           </tr>
           <tr>
-            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">domains delete &lt;name&gt;{" "}<VersionBadge kind="added" version="1.4.10" /></td>
+            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">domains delete &lt;name&gt;</td>
             <td className="py-2.5 px-4 text-xs text-muted">Delete a domain and its nginx config. <code className={C}>--yes</code> skips the question.</td>
             <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz domains delete example.com --yes</td>
           </tr>
           <tr className="bg-primary/[0.015]">
-            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">ssl list{" "}<VersionBadge kind="added" version="1.4.10" />{" "}<VersionBadge kind="changed" version="1.4.11" /></td>
+            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">ssl list{" "}<VersionBadge kind="changed" version="1.4.11" /></td>
             <td className="py-2.5 px-4 text-xs text-muted">Certificates, expiry, served certificate and its reason (<code className={C}>no-https-server-block</code>, <code className={C}>other-file-serves</code>, <code className={C}>fingerprint-differs</code>), failing renewals and unmanaged certificates.</td>
             <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz ssl list</td>
           </tr>
@@ -239,37 +239,37 @@ export default function CliPage() {
             <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz ssl take-over C:/certbot/live/example.com/fullchain.pem --domain example.com --confirm</td>
           </tr>
           <tr>
-            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">ssl issue &lt;domain&gt;{" "}<VersionBadge kind="added" version="1.4.10" /></td>
+            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">ssl issue &lt;domain&gt;</td>
             <td className="py-2.5 px-4 text-xs text-muted">Issue a certificate. Shows the challenge-location diff and asks; <code className={C}>--allow-stop</code> allows the brief nginx stop.</td>
             <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz ssl issue example.com --yes --allow-stop</td>
           </tr>
           <tr className="bg-primary/[0.015]">
-            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">ssl renew &lt;domain&gt; | renew --all{" "}<VersionBadge kind="added" version="1.4.10" /></td>
+            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">ssl renew &lt;domain&gt; | renew --all</td>
             <td className="py-2.5 px-4 text-xs text-muted">Renew one certificate, or all expiring within 30 days.</td>
             <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz ssl renew example.com<br />ezz ssl renew --all</td>
           </tr>
           <tr>
-            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">ssl delete &lt;domain&gt;{" "}<VersionBadge kind="added" version="1.4.10" /></td>
+            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">ssl delete &lt;domain&gt;</td>
             <td className="py-2.5 px-4 text-xs text-muted">Delete a certificate; refuses or detaches when it is in use (see below).</td>
             <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz ssl delete old.example.com --in-use=remove-https</td>
           </tr>
           <tr className="bg-primary/[0.015]">
-            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">nginx status | start | stop | restart | reload | test{" "}<VersionBadge kind="added" version="1.4.10" />{" "}<VersionBadge kind="changed" version="1.4.11" /></td>
+            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">nginx status | start | stop | restart | reload | test{" "}<VersionBadge kind="changed" version="1.4.11" /></td>
             <td className="py-2.5 px-4 text-xs text-muted">Control and test nginx. <code className={C}>stop</code> asks first unless <code className={C}>--yes</code>. <code className={C}>status</code> also prints the owner and any Startup entries. On Windows Server with service-managed nginx these actions go through the service; a successful control says <code className={C}>Applied — nginx reloaded</code> and shows warnings separately.</td>
             <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz nginx status<br />ezz nginx start<br />ezz nginx stop --yes<br />ezz nginx restart<br />ezz nginx reload<br />ezz nginx test</td>
           </tr>
           <tr>
-            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">nginx reject-unknown on | off{" "}<VersionBadge kind="added" version="1.4.10" /></td>
+            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">nginx reject-unknown on | off</td>
             <td className="py-2.5 px-4 text-xs text-muted">Turn the unknown-domain catch-all on or off. <code className={C}>on</code> with a distribution default site needs <code className={C}>--disable-distro-default</code>.</td>
             <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz nginx reject-unknown on --disable-distro-default<br />ezz nginx reject-unknown off</td>
           </tr>
           <tr className="bg-primary/[0.015]">
-            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">nginx config backups &lt;file&gt;{" "}<VersionBadge kind="added" version="1.4.10" /></td>
+            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">nginx config backups &lt;file&gt;</td>
             <td className="py-2.5 px-4 text-xs text-muted">List the stored backups for one nginx config file, newest first.</td>
             <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz nginx config backups example.com.conf</td>
           </tr>
           <tr>
-            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">nginx config restore &lt;file&gt; &lt;id&gt;{" "}<VersionBadge kind="added" version="1.4.10" /></td>
+            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">nginx config restore &lt;file&gt; &lt;id&gt;</td>
             <td className="py-2.5 px-4 text-xs text-muted">Back up the current file, restore a stored backup, test and reload; a failed test restores, a failed reload stays pending.</td>
             <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz nginx config restore example.com.conf 2026-12-15T...-a1b2c3</td>
           </tr>
@@ -284,17 +284,17 @@ export default function CliPage() {
             <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz nginx conflicts<br />ezz nginx conflicts resolve example.com C:/nginx/conf.d/old-certbot.conf --confirm</td>
           </tr>
           <tr className="bg-primary/[0.015]">
-            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">deploy list | create | run | rollback | logs | status{" "}<VersionBadge kind="added" version="1.4.10" /></td>
+            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">deploy list | create | run | rollback | logs | status</td>
             <td className="py-2.5 px-4 text-xs text-muted">Manage deployments: <code className={C}>create</code> is interactive; <code className={C}>logs</code> takes <code className={C}>--lines N</code>; secrets are never printed.</td>
             <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz deploy list<br />ezz deploy create<br />ezz deploy run my-app<br />ezz deploy rollback my-app<br />ezz deploy logs my-app --lines 100<br />ezz deploy status my-app</td>
           </tr>
           <tr>
-            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">processes list | start | stop | restart | logs | boot-restore{" "}<VersionBadge kind="added" version="1.4.10" /></td>
+            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">processes list | start | stop | restart | logs | boot-restore</td>
             <td className="py-2.5 px-4 text-xs text-muted">Control PM2 processes as the current user. <code className={C}>stop</code> and <code className={C}>restart</code> ask unless <code className={C}>--yes</code>; <code className={C}>logs</code> takes <code className={C}>--lines N</code>. <code className={C}>boot-restore on|off|status</code> turns restoring the saved PM2 apps on the daemon&apos;s first start after a reboot on or off, or shows the current setting.</td>
             <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz processes list<br />ezz processes start my-app<br />ezz processes stop my-app --yes<br />ezz processes restart my-app<br />ezz processes logs my-app --lines 100<br />ezz processes boot-restore status<br />ezz processes boot-restore off<br />ezz processes boot-restore on</td>
           </tr>
           <tr className="bg-primary/[0.015]">
-            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">notifications list | test &lt;channel&gt;{" "}<VersionBadge kind="added" version="1.4.10" /></td>
+            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">notifications list | test &lt;channel&gt;</td>
             <td className="py-2.5 px-4 text-xs text-muted">List channels (no secrets) or send a test message to one by id or name.</td>
             <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz notifications list<br />ezz notifications test alerts</td>
           </tr>

@@ -96,7 +96,7 @@ export default function DocsShell({
           </article>
 
           <aside className="hidden w-56 shrink-0 xl:block">
-            <div className="sticky top-16 max-h-[calc(100vh-4rem)] overflow-y-auto py-12">
+            <div className="sticky top-16 max-h-[calc(100vh-4rem)] overflow-y-auto bg-background py-12">
               <OnThisPage />
             </div>
           </aside>

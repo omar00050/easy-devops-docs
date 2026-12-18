@@ -112,7 +112,7 @@ function InstallStep({ number, title, desc, children }: {
       <div className="w-7 h-7 rounded-full bg-primary/10 text-primary text-sm font-bold flex items-center justify-center shrink-0 mt-0.5">
         {number}
       </div>
-      <div className="flex-1">
+      <div className="flex-1 min-w-0">
         <h4 className="text-[15px] font-semibold text-foreground mb-1">{title}</h4>
         {desc && <p className="text-sm text-muted mb-3">{desc}</p>}
         {children}

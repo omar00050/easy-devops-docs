@@ -185,6 +185,7 @@ pre[class*="language-"] code {
 .docs-shell {
   position: relative;
   isolation: isolate;
+  overflow-x: clip;
 }
 .docs-shell::before {
   content: "";
@@ -376,11 +377,18 @@ pre[class*="language-"] code {
   background: rgba(var(--color-primary-rgb), 0.09);
   color: var(--color-primary);
   border: 1px solid rgba(var(--color-primary-rgb), 0.12);
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .doc-content table {
+  display: block;
   width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(var(--color-primary-rgb), 0.35) transparent;
   border-collapse: collapse;
 }
 .doc-content thead th {
@@ -401,13 +409,11 @@ pre[class*="language-"] code {
   margin: 2.5rem 0;
 }
 
-/* Long tables scroll on small screens instead of breaking the layout */
+/* Tables scroll horizontally inside the content column at every width.
+   On small screens keep cells on one line so the wide reference tables stay readable. */
 @media (max-width: 767px) {
   .doc-content table {
-    display: block;
-    overflow-x: auto;
     white-space: nowrap;
-    -webkit-overflow-scrolling: touch;
   }
 }
 

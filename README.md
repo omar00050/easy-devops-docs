@@ -27,6 +27,10 @@ npm run lint
 # Production build (writes .next/)
 npm run build
 
+# Site-wide layout gate on the built site (needs Node 22+ and Chrome/Chromium;
+# starts the production server and headless Chrome itself)
+npm run check:layout
+
 # Network-free production build, using the root package version
 npm run build:offline
 
@@ -77,8 +81,8 @@ components/               CodeBlock, CmdTable, InstallTabs, DocsSidebar,
 content/                  content/changelog.md + content/changelog.meta.json
                           (synced from ../CHANGELOG.md)
 lib/                      docs index, site constants, version lookup, changelog parser/source
-scripts/                  scripts/sync-changelog.mjs, build-offline.mjs,
-                          offline-network-guard.mjs
+scripts/                  scripts/sync-changelog.mjs, scripts/check-layout.mjs,
+                          build-offline.mjs, offline-network-guard.mjs
 ```
 
 ## Editing content
@@ -97,7 +101,9 @@ change — next to the heading, command/flag row, setting name or feature card
 that documents it. Only tag where `CHANGELOG.md` (or a versioned
 `docs-rev/fix-report-1.4.*.md`) proves the version; never guess. When a feature
 changed in several versions, show the first `Added` and the latest `Changed`
-only.
+only. When a section heading already carries a badge, rows inside it with the
+same version do not repeat it — only rows with a different version keep a
+badge (for example `Added in 1.4.11` under a 1.4.10 section).
 
 The Changelog page (`/docs/changelog`) is rendered from `CHANGELOG.md` — there
 is no manual step. `CHANGELOG.md` at the workspace root is the single source.
@@ -117,6 +123,16 @@ changelog — there is no hardcoded version.
 
 Any host that runs Next.js can serve it. On Vercel, import the repository and let
 it run `npm run build`.
+
+Before deploying, run `npm run check:layout` on the built site. It opens every
+`/docs/*` page in headless Chrome at 1280, 1440, 1920 and 390 px (mobile) and
+fails if any content element overlaps the "On this page" column or the sidebar,
+if content is clipped instead of scrolling, if the TOC background is not
+opaque, or if the page overflows horizontally. It needs Node 22+ for the
+built-in WebSocket and a local Chrome/Chromium/Edge (`CHROME_PATH` can point at
+a specific binary); CI runs it after Build. Wide tables scroll inside
+`.doc-content` (`overflow-x: auto`) and inline code wraps, so new tables and
+long command/error text stay inside the content column without per-page work.
 
 When the docs site is part of the full workspace repository, `CHANGELOG.md` is
 at the workspace root and `prebuild` refreshes `content/changelog.md` from it

@@ -317,6 +317,7 @@ export const docsIndex: DocsIndexEntry[] = [
       { id: "cloudflare-origin-errors", text: "Cloudflare 520, 521, 522 or 525 while issuing a certificate" },
       { id: "cloudflare-redirect-loop", text: "Cloudflare Flexible redirect loop warning" },
       { id: "operator-helper-failed", text: "Operator helper: not installed, stopped, failed or version mismatch" },
+      { id: "operator-service-not-connected", text: "Operator helper running but the service is not connected (live service account, 1.4.13)" },
       { id: "unused-renewal", text: "Renewal says 'not used' and sends no failure alert" },
       { id: "operator-task-xml-malformed", text: "Windows Server: ezz operator install fails with ERROR: The task XML is malformed" },
       { id: "elevated-powershell-join-path", text: "Elevated PowerShell prints Join-Path : Cannot bind argument to parameter 'Path' because it is null" },
