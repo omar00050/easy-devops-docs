@@ -275,6 +275,8 @@ function renderInline(input: string): string {
 const FENCE_OPEN_RE = /^([ \t]*)(`{3,})([^`]*)$/;
 const HEADING_RE = /^(#{1,6})[ \t]+(.+?)[ \t]*$/;
 const THEMATIC_BREAK_RE = /^[ \t]*---[ \t]*$/;
+const BLOCKQUOTE_RE = /^[ \t]*>[ \t]?(.*)$/;
+const CALLOUT_MARKER_RE = /^\[!(NOTE|WARNING|IMPORTANT|TIP|CAUTION)\][ \t]*$/i;
 
 interface ListMarker {
   indent: number;
@@ -515,6 +517,7 @@ function isBlockStart(lines: string[], index: number): boolean {
   if (FENCE_OPEN_RE.test(line)) return true;
   if (HEADING_RE.test(line)) return true;
   if (THEMATIC_BREAK_RE.test(line)) return true;
+  if (BLOCKQUOTE_RE.test(line)) return true;
   if (getListMarker(line)) return true;
   return isTableStart(lines, index);
 }
@@ -556,6 +559,30 @@ function renderBlocks(lines: string[], options: { tightFirst?: boolean } = {}): 
     if (THEMATIC_BREAK_RE.test(line)) {
       pushBlock("<hr />");
       i++;
+      continue;
+    }
+
+    const quoteMatch = BLOCKQUOTE_RE.exec(line);
+    if (quoteMatch) {
+      const quoteLines: string[] = [];
+      let j = i;
+      while (j < lines.length) {
+        const inner = BLOCKQUOTE_RE.exec(lines[j]);
+        if (!inner) break;
+        quoteLines.push(inner[1]);
+        j++;
+      }
+      let kind = "note";
+      let body = quoteLines;
+      const marker = quoteLines[0] ? CALLOUT_MARKER_RE.exec(quoteLines[0].trim()) : null;
+      if (marker) {
+        kind = marker[1].toLowerCase();
+        body = quoteLines.slice(1);
+      }
+      const label = kind.charAt(0).toUpperCase() + kind.slice(1);
+      const inner = body.join("\n").trim();
+      pushBlock(`<blockquote class="changelog-callout changelog-callout-${kind}"><div class="changelog-callout-label">${label}</div>${inner ? renderBlocks(body) : ""}</blockquote>`);
+      i = j;
       continue;
     }
 

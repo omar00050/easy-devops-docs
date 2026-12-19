@@ -93,6 +93,69 @@ export default function WindowsServerPage() {
         page. Nothing here asks for or stores a password.
       </p>
 
+      <h2 id="known-issues-windows-server" className="text-xl font-bold mt-10 mb-4 text-foreground">
+        Known issues on Windows Server{" "}
+        <VersionBadge kind="added" version="1.4.15" />{" "}
+        <VersionBadge kind="changed" version="1.4.16" />
+      </h2>
+      <div className="mb-6 rounded-xl border border-amber-500/25 bg-amber-500/[0.07] p-5 text-sm">
+        <div className="mb-1 font-mono text-[10px] uppercase tracking-[0.16em] text-amber-500">warning</div>
+        <p className="text-muted leading-relaxed">
+          <strong className="text-foreground">1.4.12 – 1.4.14 on Windows Server are not recommended.</strong>{" "}
+          Upgrade to 1.4.16 or later; 1.4.15 still fails PowerShell scripts inside deploy steps through the helper.
+        </p>
+      </div>
+      <ul className="list-disc pl-5 space-y-2 text-sm text-muted leading-relaxed mb-4">
+        <li>
+          <strong className="text-foreground">1.4.12:</strong> the operator helper installs but cannot
+          connect when the service runs as LocalSystem (Hub deploys and process actions stay refused).
+        </li>
+        <li>
+          <strong className="text-foreground">1.4.13:</strong>{" "}
+          <code className={C}>ezz service repair</code> fails (&quot;could not list the operator helper
+          processes ... powershell.exe ENOENT&quot;). Workaround: upgrade with npm (below).
+        </li>
+        <li>
+          <strong className="text-foreground">1.4.14:</strong> repair works, but the helper still cannot
+          connect (&quot;could not read the client identity&quot;).
+        </li>
+        <li>
+          <strong className="text-foreground">1.4.15:</strong> PowerShell scripts in deploy steps fail
+          with <code className={C}>Program ... failed to run: The operation attempted is not supported</code>{" "}
+          (native programs launched from a step&apos;s PowerShell script, and Turbopack loader children);
+          fixed in 1.4.16.
+        </li>
+      </ul>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        <strong className="text-foreground">1.4.15</strong> fixes the earlier connection issues: the pipe
+        host identifies the service by its daemon process id (
+        <code className={C}>GetNamedPipeClientProcessId</code>) and keeps the HMAC handshake, refuses a
+        stale <code className={C}>pipe-host.ps1</code> copy, repairs by copying the new script before
+        starting the helper once, and never says &quot;Install the operator helper&quot; when it is
+        already installed. <strong className="text-foreground">1.4.16</strong> fixes deploy steps run
+        through the helper: each step gets a real hidden console its children inherit, stdin is NUL, the
+        operator&apos;s full environment and the app&apos;s Environment-tab values reach every step, and
+        PowerShell script files (<code className={C}>powershell -NoProfile [-NonInteractive]
+        -ExecutionPolicy Bypass -File scripts\&lt;name&gt;.ps1</code>) and batch files
+        (<code className={C}>cmd /c scripts\&lt;name&gt;.cmd</code>) inside the release folder are
+        allowed directly. Windows Server Hub deploys are not yet announced as stable.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-3">
+        <strong className="text-foreground">
+          <code className={C}>ezz update</code> on Windows can fail with EBUSY
+        </strong>{" "}
+        when an <code className={C}>ezz --dash</code> window or another <code className={C}>ezz</code>{" "}
+        process is open. Until that is fixed, upgrade with npm instead: close every ezz/dashboard window,
+        then run these from an Administrator PowerShell:
+      </p>
+      <CodeBlock lang="powershell" filename="Administrator PowerShell">{`cd C:\\
+npm i -g easy-devops@latest
+ezz service repair`}</CodeBlock>
+      <p className="text-sm text-muted leading-relaxed mb-10">
+        Linux and Windows Personal are not affected by these Windows Server issues.{" "}
+        <VersionBadge kind="changed" version="1.4.15" />
+      </p>
+
       <h2 id="nginx-owner" className="text-xl font-bold mt-10 mb-4 text-foreground">
         Who owns nginx on Windows Server{" "}
         <VersionBadge kind="added" version="1.4.11" />
@@ -183,7 +246,9 @@ export default function WindowsServerPage() {
         The operator helper (opt-in){" "}
         <VersionBadge kind="added" version="1.4.11" />{" "}
         <VersionBadge kind="changed" version="1.4.12" />{" "}
-        <VersionBadge kind="changed" version="1.4.13" />
+        <VersionBadge kind="changed" version="1.4.13" />{" "}
+        <VersionBadge kind="changed" version="1.4.14" />{" "}
+        <VersionBadge kind="changed" version="1.4.15" />
       </h2>
       <p className="text-sm text-muted leading-relaxed mb-4">
         Your PM2 belongs to <em>your</em> account. The service runs as{" "}
@@ -206,6 +271,27 @@ export default function WindowsServerPage() {
         <code className={C}>ezz operator restart</code> and on <code className={C}>ezz service repair</code>.
         The HMAC handshake is unchanged and still proves the service; nothing else is accepted. 1.4.13 does
         not change which account the service runs as.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        <strong className="text-foreground">The service is identified without impersonation (1.4.15).</strong>{" "}
+        The pipe host runs as the operator without elevation, so it cannot impersonate a SYSTEM client.
+        The existing SID check still runs first (and the operator role keeps its identity check); when it
+        does not identify the client, the host reads the client process id with{" "}
+        <code className={C}>GetNamedPipeClientProcessId</code> (a PowerShell 5.1{" "}
+        <code className={C}>Add-Type</code> P/Invoke, no new dependency) and accepts it as the service only
+        when that PID is one of the live daemon <code className={C}>node.exe</code> processes passed in{" "}
+        <code className={C}>-ServiceDaemonPids</code>. The helper resolves those PIDs from{" "}
+        <code className={C}>Win32_Service EasyDevOps.ProcessId</code> and its child{" "}
+        <code className={C}>node.exe</code> at start, on its periodic identity check and when the
+        authenticated service connection closes, and restarts the pipe host when they change;{" "}
+        <code className={C}>status.json</code> records <code className={C}>serviceDaemonPids</code>. The HMAC
+        handshake is still required before any service message is accepted. If the identity cannot be read
+        and the PID cannot be read (or no daemon PID list is available), the host accepts the connection as
+        the service on the HMAC handshake alone and logs one line per host start saying so; that is safe
+        because the key is readable only by SYSTEM, Administrators, the service account and the operator,
+        so any client with the key already has at least the operator&apos;s rights. A readable PID that is
+        not the live daemon or a valid third account is refused and logged with the client PID, identity and
+        expected daemon PIDs. <VersionBadge kind="changed" version="1.4.15" />
       </p>
       <p className="text-sm text-muted leading-relaxed mb-4">
         Without it, everything from the previous releases keeps working: the service reports the
@@ -279,11 +365,62 @@ ezz operator uninstall        # removes the task and helper files only
         (version, view version, install pm2 globally, and deploy steps such as ci, install, run,
         rebuild with safe flags), and <code className={C}>git</code> (version, ls-remote and the
         deploy commands the engine uses, with the deploy-key environment). A deploy step command in{" "}
-        <code className={C}>ez.json</code> goes through the helper only when it parses as a simple{" "}
-        <code className={C}>npm</code>, <code className={C}>node</code> or{" "}
-        <code className={C}>git</code> command; anything else fails that deploy with a clear error.
-        Every pm2, npm and git command runs in a neutral working directory (your home directory, or
-        the temp directory), never the package, runtime or release folder.
+        <code className={C}>ez.json</code> goes through the helper when it is a simple{" "}
+        <code className={C}>npm</code> or <code className={C}>git</code> command, or when it runs a
+        script file inside the release folder directly:{" "}
+        <code className={C}>powershell -NoProfile [-NonInteractive] -ExecutionPolicy Bypass -File
+        &lt;relative .ps1&gt; [args]</code> or <code className={C}>cmd /c &lt;relative .bat or .cmd&gt;</code>.
+        The path must stay inside the release folder (resolved, no <code className={C}>..</code>, no
+        absolute path or other drive); shell operators (<code className={C}>&amp;&amp; | ; &gt; &lt; $(
+        backtick</code>) are refused, and a refused step names the step and the exact command and
+        suggests wrapping it in an npm script or a script file. <VersionBadge kind="changed" version="1.4.16" />
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        <strong className="text-foreground">Deploy steps behave like a normal terminal (1.4.16).</strong>{" "}
+        Each step runs in the release folder in a real hidden console that its children inherit (npm
+        scripts, PowerShell, cmd, native programs such as node, robocopy and pnpm, and Node child
+        processes), with stdin from NUL, stdout/stderr captured, the operator&apos;s full environment
+        (Machine + user environment, profile folders, PATH, SystemRoot, ComSpec, PATHEXT, TEMP,
+        USERPROFILE, APPDATA and LOCALAPPDATA) and the app&apos;s Environment-tab values plus{" "}
+        <code className={C}>PORT</code>, <code className={C}>EZ_APP</code>, <code className={C}>EZ_RELEASE</code>{" "}
+        and <code className={C}>EZ_SHARED_DIR</code>. Environment values travel over the helper channel
+        and in the child&apos;s environment block, never in argv or logs. A failed step shows its command,
+        exit code and last output lines readably; the full output stays in the deploy log, and a build
+        step logs available memory at its start. Non-step pm2, npm and git commands still run in a
+        neutral working directory (your home directory, or the temp directory), never the package,
+        runtime or release folder. <VersionBadge kind="changed" version="1.4.16" />
+      </p>
+      <h3 id="deploy-steps-helper" className="text-base font-bold mt-8 mb-3 text-foreground">
+        Example: a project whose npm scripts call PowerShell{" "}
+        <VersionBadge kind="added" version="1.4.16" />
+      </h3>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        Existing npm scripts and script files work unchanged — the helper runs them through npm with
+        the release as the working folder, so a script that calls <code className={C}>Write-Host</code>,{" "}
+        <code className={C}>node -v</code>, <code className={C}>pnpm</code>, <code className={C}>robocopy</code>{" "}
+        or a <code className={C}>cmd /c</code> command behaves as it does in your terminal. A PowerShell
+        script can also be a step on its own:
+      </p>
+      <CodeBlock lang="json" filename="package.json">{`{
+  "scripts": {
+    "cst:install": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/install.ps1",
+    "cst:build": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build.ps1"
+  }
+}`}</CodeBlock>
+      <CodeBlock lang="json" filename="ez.json">{`{
+  "steps": [
+    { "run": "npm run cst:install", "kind": "install" },
+    { "run": "npm run cst:build", "kind": "build" },
+    { "run": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify.ps1", "kind": "custom" }
+  ],
+  "start": "npm run start",
+  "port": 3000
+}`}</CodeBlock>
+      <p className="text-sm text-muted leading-relaxed mb-10">
+        A command that is not one of these forms — for example a chain with{" "}
+        <code className={C}>&amp;&amp;</code> or a script outside the release folder — is refused before
+        any step runs, with the step name, the exact command and the two ways to make it run: wrap it
+        in an npm script, or move it into a script file inside the release folder.
       </p>
       <p className="text-sm text-muted leading-relaxed mb-4">
         When the helper is reachable, authenticated, version-matched and its service channel is
@@ -300,7 +437,7 @@ ezz operator uninstall        # removes the task and helper files only
       <p className="text-sm text-muted leading-relaxed mb-4">
         <strong className="text-foreground">Status, stop and the runtime copy (1.4.13).</strong>{" "}
         <code className={C}>ezz operator status</code> prints{" "}
-        <code className={C}>Operator helper: running, service connected (v1.4.13)</code> or{" "}
+        <code className={C}>Operator helper: running, service connected (v1.4.15)</code> or{" "}
         <code className={C}>Operator helper: running, service not connected: &lt;reason&gt;</code>; refused
         pipe clients (identity seen and reason) and every handshake failure are written to the helper log, and
         the service logs each connect attempt and its result.{" "}
@@ -311,7 +448,23 @@ ezz operator uninstall        # removes the task and helper files only
         <code className={C}>ezz service install</code>, <code className={C}>ezz update</code> and{" "}
         <code className={C}>ezz runtime update</code> stop a running helper before touching{" "}
         <code className={C}>runtime\node.exe</code> and start it again afterwards when it was running;
-        uninstall leaves it stopped and says so. <code className={C}>ezz service status</code> prints{" "}
+        uninstall leaves it stopped and says so. Since 1.4.14, if the helper process list cannot be read,
+        the stop falls back to <code className={C}>schtasks /End</code> and the PIDs recorded in{" "}
+        <code className={C}>status.json</code> (node and pipe host), then verifies{" "}
+        <code className={C}>runtime\node.exe</code> can be replaced; a listing failure is only a
+        logged warning and repair continues. Only a still-locked <code className={C}>runtime\node.exe</code>{" "}
+        fails, naming the holder and the fix. When the helper does not become ready again, the warning
+        reports the real reason from <code className={C}>status.json</code> and the helper log. Since 1.4.15
+        the helper script carries a version stamp; a missing or different stamp is refused with{" "}
+        <code className={C}>pipe_host_version_mismatch</code> and the fix{" "}
+        <code className={C}>ezz service repair</code>. Repair and install refresh the copied script and task
+        XML before starting the helper again, so repair stops the helper once and starts it once and verifies
+        it is running at the end. PM2 and deploy refusals name the live account and, when the helper is
+        installed, say it is installed but not running with <code className={C}>ezz operator start</code> /{" "}
+        <code className={C}>ezz operator restart</code> instead of asking to install it.{" "}
+        <VersionBadge kind="changed" version="1.4.15" />
+        <br />
+        <code className={C}>ezz service status</code> prints{" "}
         <code className={C}>Service account: &lt;live account&gt;</code> and, when it differs from the WinSW
         XML, <code className={C}>configured as &lt;xml account&gt;, running as &lt;live account&gt;</code>{" "}
         (information only — nothing is changed).
@@ -325,7 +478,8 @@ ezz operator uninstall        # removes the task and helper files only
       <h2 id="pipe-host" className="text-xl font-bold mt-10 mb-4 text-foreground">
         The PowerShell pipe host and its checks{" "}
         <VersionBadge kind="added" version="1.4.11" />{" "}
-        <VersionBadge kind="changed" version="1.4.13" />
+        <VersionBadge kind="changed" version="1.4.13" />{" "}
+        <VersionBadge kind="changed" version="1.4.15" />
       </h2>
       <p className="text-sm text-muted leading-relaxed mb-4">
         Node cannot create a named pipe with the security Windows requires without a native module,
@@ -348,13 +502,19 @@ ezz operator uninstall        # removes the task and helper files only
           the helper runs.
         </li>
         <li>
-          <strong className="text-foreground">Client identity comes from Windows.</strong> For every
-          accepted connection the PowerShell host reads the client&apos;s impersonation name and
-          translates it to a SID. A client whose SID is one of the accepted service SIDs (the live
-          service account and <code className={C}>NT SERVICE\EasyDevOps</code>) is tagged as a{" "}
-          <em>service</em> channel; the recorded operator SID is tagged as an <em>operator</em>{" "}
-          channel; anything else is closed and logged with the identity seen and the reason. The tag
-          comes from the PowerShell host, never from a message the client sends.
+          <strong className="text-foreground">Client identity comes from Windows, with a PID fallback.</strong>{" "}
+          For every connection the PowerShell host first reads the client&apos;s impersonation name and
+          translates it to a SID. A client whose SID is one of the accepted service SIDs (the live service
+          account and <code className={C}>NT SERVICE\EasyDevOps</code>) is tagged as a <em>service</em>{" "}
+          channel; the recorded operator SID is tagged as an <em>operator</em> channel. If impersonation
+          does not identify the client (a SYSTEM client from the non-elevated helper), the host reads the
+          client PID with <code className={C}>GetNamedPipeClientProcessId</code> and tags it as{" "}
+          <em>service</em> only when that PID is in the live daemon PID set passed with{" "}
+          <code className={C}>-ServiceDaemonPids</code>. The Node helper still requires the HMAC handshake.
+          A readable PID that is not the live daemon, or a valid third account, is closed and logged with
+          the identity seen, PID, accepted SIDs, expected daemon PIDs and the reason; a missing/unreadable
+          identity and PID falls back to HMAC alone with one log line per host start. The tag comes from the
+          PowerShell host, never from a message the client sends. <VersionBadge kind="changed" version="1.4.15" />
         </li>
         <li>
           <strong className="text-foreground">It never interprets a message.</strong> It relays

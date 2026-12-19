@@ -409,6 +409,25 @@ pre[class*="language-"] code {
   margin: 2.5rem 0;
 }
 
+/* Code blocks wrap long lines or scroll horizontally — never clip. */
+.doc-content .terminal-surface {
+  max-width: 100%;
+  min-width: 0;
+}
+.doc-content .terminal-surface .docs-scroll {
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+}
+.doc-content .terminal-surface pre {
+  max-width: 100%;
+}
+.doc-content .terminal-surface pre code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
 /* Tables scroll horizontally inside the content column at every width.
    On small screens keep cells on one line so the wide reference tables stay readable. */
 @media (max-width: 767px) {
@@ -1143,6 +1162,28 @@ article[id],
 }
 .changelog-md em {
   font-style: italic;
+}
+.changelog-md blockquote.changelog-callout {
+  margin: 0 0 1.1rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid rgba(245, 158, 11, 0.28);
+  border-left: 3px solid #f59e0b;
+  border-radius: 10px;
+  background: rgba(245, 158, 11, 0.07);
+}
+.changelog-callout-label {
+  margin-bottom: 0.25rem;
+  color: #f59e0b;
+  font-family: var(--font-mono), "Geist Mono", monospace;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.changelog-md blockquote.changelog-callout p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.6;
 }
 .changelog-md a {
   color: var(--color-primary);

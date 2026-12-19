@@ -124,6 +124,29 @@ export default function DeploymentsPage() {
         and the file decides.
       </p>
 
+      <h3 id="steps-helper" className="text-base font-bold mt-8 mb-3 text-foreground">
+        Steps through the operator helper (Windows Server){" "}
+        <VersionBadge kind="added" version="1.4.16" />
+      </h3>
+      <p className="text-muted text-sm leading-relaxed mb-4">
+        On Windows Server with the operator helper installed, each deploy step runs as your account in the release
+        folder with a real hidden console that its children inherit, stdin from NUL, the operator&apos;s full
+        environment and the app&apos;s Environment-tab values plus <code className={C}>PORT</code>,{" "}
+        <code className={C}>EZ_APP</code>, <code className={C}>EZ_RELEASE</code> and{" "}
+        <code className={C}>EZ_SHARED_DIR</code>. A step command may be a simple <code className={C}>npm</code> or{" "}
+        <code className={C}>git</code> command, or a script file inside the release folder run directly:{" "}
+        <code className={C}>powershell -NoProfile [-NonInteractive] -ExecutionPolicy Bypass -File &lt;relative .ps1&gt; [args]</code>{" "}
+        or <code className={C}>cmd /c &lt;relative .bat or .cmd&gt;</code>. The script path must resolve inside the
+        release folder (no <code className={C}>..</code>, no absolute path or other drive) and shell operators
+        (<code className={C}>&amp;&amp; | ; &gt; &lt; $( backtick</code>) are refused. Existing npm scripts work
+        unchanged, including scripts that call <code className={C}>powershell -NoProfile -ExecutionPolicy Bypass
+        -File scripts\&lt;name&gt;.ps1</code> to run PowerShell, <code className={C}>pnpm</code>, <code className={C}>node</code>{" "}
+        or <code className={C}>robocopy</code>. A refused step names the step and the exact command and suggests
+        wrapping it in an npm script or putting it in a script file inside the release folder. A failed step shows
+        the command, exit code and its last output lines readably; the full output stays in the deploy log, and a
+        build step logs available memory when it starts.
+      </p>
+
       <h2 id="requirements" className="text-xl font-bold mt-10 mb-4 text-foreground">Requirements</h2>
       <ul className="list-disc pl-5 space-y-1.5 text-sm text-muted leading-relaxed mb-4">
         <li><strong className="text-foreground">git</strong> on the server, on the PATH of the Easy DevOps service.</li>
@@ -341,8 +364,23 @@ export default function DeploymentsPage() {
       <p className="text-muted text-sm leading-relaxed mb-4">New apps are created in the <strong className="text-foreground">deployments folder</strong>: <code className={C}>ez_deploys</code> inside the Easy DevOps data directory by default, changeable in Settings. <strong className="text-foreground">Changing the setting never moves an existing app</strong> — each app records the folder it was created in and keeps using it.</p>
       <p className="text-muted text-sm leading-relaxed mb-10">To move one, use <strong className="text-foreground">Move app</strong> in its Domain &amp; folder tab and give a folder. The app is stopped in PM2, its folder is moved to <code className={C}>&lt;folder&gt;/&lt;app name&gt;</code>, and it is started again from there. Moving to another disk copies every release and can take a while.</p>
 
-      <h2 id="environment" className="text-xl font-bold mt-10 mb-4 text-foreground">Environment variables</h2>
-      <p className="text-muted text-sm leading-relaxed mb-10">Set them on the app, one <code className={C}>NAME=value</code> per line — a pasted <code className={C}>.env</code> file works. They are stored on the server only, and are available to install, build, migrate and the running app. They are never written to the repository and never sent to the Hub.</p>
+      <h2 id="environment" className="text-xl font-bold mt-10 mb-4 text-foreground">Environment variables{" "}<VersionBadge kind="changed" version="1.4.16" /></h2>
+      <p className="text-muted text-sm leading-relaxed mb-4">Set them on the app, one <code className={C}>NAME=value</code> per line — a pasted <code className={C}>.env</code> file works. They are stored on the server only, and are available to install, build, migrate, custom and pre/post hook steps and the running app on Linux, Windows Personal and Windows Server (through the operator helper too). They are never written to the repository and never sent to the Hub; logs redact their values.</p>
+      <p className="text-muted text-sm leading-relaxed mb-4">
+        Easy DevOps only sets these as process environment variables by default — it does not create a{" "}
+        <code className={C}>.env</code> file. For a project that checks for one (for example a script that asserts{" "}
+        <code className={C}>.env</code> exists), add <code className={C}>&quot;envFile&quot;: true</code> to{" "}
+        <code className={C}>ez.json</code> (or the app&apos;s overrides). It is off by default. When on, every
+        deployment writes <code className={C}>.env</code> into the new release folder from the app&apos;s
+        Environment tab before the pre hook and steps run: sorted <code className={C}>NAME=value</code> lines with
+        dotenv-compatible quoting. The file is restricted to the app&apos;s account (mode <code className={C}>0600</code>{" "}
+        on Linux; on Windows an ACL granting only the app account, SYSTEM and Administrators), its contents are
+        never logged, and a failure to write or restrict it stops the deployment at the settings step.
+      </p>
+      <CodeBlock lang="json" filename="ez.json">{`{
+  "envFile": true
+}`}</CodeBlock>
+      <div className="mb-10" />
 
       <h2 id="persistent-data" className="text-xl font-bold mt-10 mb-4 text-foreground">Persistent data{" "}<VersionBadge kind="added" version="1.4.0" /></h2>
       <p className="text-muted text-sm leading-relaxed mb-4">

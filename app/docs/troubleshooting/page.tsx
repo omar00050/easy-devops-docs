@@ -201,6 +201,18 @@ Scheduled restart job                                  # systemd will try again`
       <h2 id="known-problems" className="text-xl font-bold mt-10 mb-4 text-foreground">
         Known problems and fixes
       </h2>
+      <div className="mb-6 rounded-xl border border-amber-500/25 bg-amber-500/[0.07] p-5 text-sm">
+        <div className="mb-1 font-mono text-[10px] uppercase tracking-[0.16em] text-amber-500">warning</div>
+        <p className="text-muted leading-relaxed">
+          <strong className="text-foreground">Windows Server: 1.4.12 – 1.4.14 are not recommended, and 1.4.15 still fails PowerShell scripts in deploy steps through the helper.</strong>{" "}
+          Upgrade to 1.4.16 or later. The per-version summary and the{" "}
+          <code className={C}>ezz update</code> EBUSY workaround are in{" "}
+          <a href="/docs/windows-server#known-issues-windows-server" className="text-primary hover:underline">
+            Known issues on Windows Server
+          </a>
+          . Linux and Windows Personal are not affected.
+        </p>
+      </div>
       <p className="text-sm text-muted leading-relaxed mb-4">
         Each entry is the symptom you saw, the cause, and the fix. Version numbers name the release
         that changed the behaviour. Every entry carries a label: problems marked{" "}
@@ -2121,6 +2133,68 @@ ezz nginx conflicts resolve example.com C:\\nginx\\conf.d\\old-certbot.conf --co
         modes</a>.
       </p>
 
+      <h3 id="repair-helper-list-failed" className="text-base font-bold mt-8 mb-3 text-foreground">
+        Repair failed: could not list the operator helper processes
+        <span className={badgeCurrent}>new in this release</span>
+      </h3>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Symptom.</strong> On Windows Server with 1.4.13,{" "}
+        <code className={C}>ezz service repair</code> (or an update) stops right after{" "}
+        <code className={C}>Stopping the service so the runtime copy can be replaced…</code> with:
+      </p>
+      <CodeBlock lang="text" filename="ezz service repair">{`warning: the operator helper did not become ready again within 15s; run ezz operator restart ...
+Repair failed.
+the operator helper could not be stopped before the runtime copy is replaced: could not list the operator
+helper processes: spawn C:\\Windows\\System32\\powershell.exe ENOENT. The service was started again.`}</CodeBlock>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Cause.</strong> 1.4.13 spawned PowerShell as{" "}
+        <code className={C}>C:\Windows\System32\powershell.exe</code>, which does not exist — Windows PowerShell 5.1
+        lives at <code className={C}>C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe</code>. The helper
+        process list could not be read, and that listing failure alone aborted the repair; the helper was then not
+        started again, so the next resume timed out with a generic warning.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Fix (1.4.14).</strong> Update and repair from an Administrator PowerShell:
+      </p>
+      <CodeBlock lang="powershell" filename="Administrator PowerShell">{`cd C:\\
+npm i -g easy-devops@1.4.14
+ezz service repair
+ezz operator status
+ezz service status`}</CodeBlock>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        1.4.14 resolves Windows PowerShell 5.1 through one resolver in <code className={C}>core/platform.js</code>{" "}
+        (every PowerShell spawn uses it), and when the helper process list still cannot be read it ends the task
+        with <code className={C}>schtasks /End</code> and stops the PIDs recorded in{" "}
+        <code className={C}>&lt;dataDir&gt;\operator-helper\status.json</code> (the helper node and its pipe host),
+        then checks that <code className={C}>runtime\node.exe</code> can really be replaced. A listing failure is
+        only a logged warning; the repair continues. Only a still-locked <code className={C}>runtime\node.exe</code>{" "}
+        fails, naming the holder PID and the fix. After the repair the helper is started again when it was
+        running; if it does not become ready, the warning reports the real reason from{" "}
+        <code className={C}>status.json</code> and the helper log.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        1.4.14 is still affected by the operator helper connection problem fixed in 1.4.15 — see{" "}
+        <a href="/docs/windows-server#known-issues-windows-server" className="text-primary hover:underline">
+          Known issues on Windows Server
+        </a>{" "}
+        and update to 1.4.15 or later (run <code className={C}>ezz service repair</code> afterwards so the
+        helper gets the new script).
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-8">
+        <strong className="text-foreground">Workaround on 1.4.13.</strong> Stop the helper by hand before repairing:
+      </p>
+      <CodeBlock lang="powershell" filename="Administrator PowerShell (1.4.13 workaround)">{`schtasks /End /TN EasyDevOps-OperatorHelper
+$s = Get-Content "$env:ProgramData\\easy-devops\\operator-helper\\status.json" | ConvertFrom-Json
+if ($s.pid) { Stop-Process -Id $s.pid -Force -ErrorAction SilentlyContinue }
+Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'pipe-host\\.ps1' -and $_.CommandLine -match 'easy-devops-operator-helper' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+ezz service repair
+ezz operator start`}</CodeBlock>
+      <p className="text-sm text-muted leading-relaxed mb-8">
+        On 1.4.13 <code className={C}>ezz operator stop</code> uses the same broken process lister, so the commands
+        above end the task and the helper processes directly. The helper is optional; repair and the service work
+        without it.
+      </p>
+
       <h3 id="operator-helper-failed" className="text-base font-bold mt-8 mb-3 text-foreground">
         Operator helper: not installed, stopped, failed or version mismatch
         <span className={badgeCurrent}>new in this release</span>
@@ -2161,7 +2235,8 @@ ezz operator uninstall        # remove task and helper files only`}</CodeBlock>
 
       <h3 id="operator-service-not-connected" className="text-base font-bold mt-8 mb-3 text-foreground">
         Operator helper is installed and running, but Hub deploys and process actions are refused
-        <span className={badgeCurrent}>new in this release</span>
+        <span className={badgeCurrent}>new in this release</span>{" "}
+        <VersionBadge kind="changed" version="1.4.15" />
       </h3>
       <p className="text-sm text-muted leading-relaxed mb-2">
         <strong className="text-foreground">Symptom.</strong> On Windows Server 1.4.12{" "}
@@ -2174,11 +2249,24 @@ ezz operator uninstall        # remove task and helper files only`}</CodeBlock>
         <code className={C}>EPERM</code> on <code className={C}>runtime\node.exe</code>.
       </p>
       <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Symptom on 1.4.14.</strong> Repair works, but the helper log
+        repeats{" "}
+        <code className={C}>
+          refused pipe client (unknown) (no SID): could not read the client identity
+        </code>{" "}
+        and the service/Hub refusal says{" "}
+        <code className={C}>the operator helper is running but the service is not connected</code>. The
+        message still named <code className={C}>NT SERVICE\EasyDevOps</code> and repeated &quot;Install
+        the operator helper&quot; while the helper was installed.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-2">
         <strong className="text-foreground">Cause.</strong> The WinSW definition named{" "}
         <code className={C}>NT SERVICE\EasyDevOps</code>, but Windows actually ran the service as
         LocalSystem (<code className={C}>NT AUTHORITY\SYSTEM</code>). The pipe host, the refusal messages
         and the nginx owner check all compared against the virtual account name, so the real service was
-        refused.
+        refused. Then 1.4.14 ran the pipe host as the non-elevated operator via S4U and identified
+        clients with <code className={C}>GetImpersonationUserName()</code>; a non-elevated process cannot
+        impersonate a SYSTEM client, so the identity came back null and the service was refused.
       </p>
       <p className="text-sm text-muted leading-relaxed mb-2">
         <strong className={C}>ezz service status</strong> now prints{" "}
@@ -2186,22 +2274,38 @@ ezz operator uninstall        # remove task and helper files only`}</CodeBlock>
         <code className={C}>configured as NT SERVICE\EasyDevOps, running as NT AUTHORITY\SYSTEM</code>{" "}
         (information only — 1.4.13 does not change which account the service runs as). The helper reads
         the live service identity and accepts that SID in addition to <code className={C}>NT SERVICE\EasyDevOps</code>.
+        Since 1.4.15 the pipe host also reads the client PID with{" "}
+        <code className={C}>GetNamedPipeClientProcessId</code> and accepts it as the service only when it
+        is the live daemon <code className={C}>node.exe</code> (the helper resolves its PID from{" "}
+        <code className={C}>Win32_Service EasyDevOps.ProcessId</code>); the HMAC handshake is still
+        required. A readable PID that is not the daemon is refused and logged with the expected daemon
+        PIDs; if identity and PID cannot be read it falls back to HMAC alone with one log line per host
+        start. A stale <code className={C}>pipe-host.ps1</code> copy is refused with{" "}
+        <code className={C}>pipe_host_version_mismatch</code> and <code className={C}>ezz service repair</code>{" "}
+        copies the new script before starting the helper once.
       </p>
       <p className="text-sm text-muted leading-relaxed mb-2">
-        <strong className="text-foreground">Fix.</strong> Update to 1.4.13 and run these from an
-        Administrator PowerShell:
+        <strong className="text-foreground">Fix.</strong> Update to 1.4.15 and run these from an
+        Administrator PowerShell (the full per-version summary is in{" "}
+        <a href="/docs/windows-server#known-issues-windows-server" className="text-primary hover:underline">
+          Known issues on Windows Server
+        </a>
+        ):
       </p>
-      <CodeBlock lang="powershell" filename="Administrator PowerShell">{`ezz update                       # or: npm i -g easy-devops@1.4.13
+      <CodeBlock lang="powershell" filename="Administrator PowerShell">{`cd C:\\
+npm i -g easy-devops@1.4.15
 ezz service repair
-ezz operator restart             # makes the helper re-read the live service identity
-ezz operator status              # expect: Operator helper: running, service connected (v1.4.13)
+ezz operator status              # expect: Operator helper: running, service connected (v1.4.15)
 ezz service status               # expect: Service account: <live account>`}</CodeBlock>
       <p className="text-sm text-muted leading-relaxed mb-8">
         <code className={C}>ezz operator status</code> prints{" "}
         <code className={C}>running, service not connected: &lt;reason&gt;</code> when the helper is up but
-        the service channel is missing; the refused client identities and handshake failures are in{" "}
-        <code className={C}>&lt;dataDir&gt;/logs/operator-helper.log</code>. To roll back:{" "}
-        <code className={C}>npm i -g easy-devops@1.4.12</code>, then{" "}
+        the service channel is missing; the refused client identities, client/daemon PIDs and handshake
+        failures are in <code className={C}>&lt;dataDir&gt;/logs/operator-helper.log</code>. The helper log
+        line to expect after a successful connection includes{" "}
+        <code className={C}>the Easy DevOps service authenticated (... pid &lt;daemon pid&gt;, via pid)</code>{" "}
+        (or <code className={C}>via hmac</code> if identity/PID could not be read). To roll back:{" "}
+        <code className={C}>npm i -g easy-devops@1.4.14</code>, then{" "}
         <code className={C}>ezz service repair</code>.
       </p>
 

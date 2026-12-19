@@ -132,7 +132,7 @@ ezz service restart`}</CodeBlock>
       <ul className="list-disc pl-5 space-y-1.5 text-sm text-muted leading-relaxed mb-6">
         <li><strong className="text-foreground">Service account</strong> — <code className={C}>Service account: &lt;live account&gt;</code> (Windows Server): the account the service really runs as, with its SID. When it differs from the WinSW XML, the line adds <code className={C}>configured as &lt;xml account&gt;, running as &lt;live account&gt;</code> — information only, nothing is changed.{" "}<VersionBadge kind="added" version="1.4.13" /></li>
         <li><strong className="text-foreground">Operator folder access</strong> — <code className={C}>ok</code> or <code className={C}>failed - &lt;reason&gt;</code> on Windows Server.{" "}<VersionBadge kind="added" version="1.4.10" /></li>
-        <li><strong className="text-foreground">Operator helper</strong> — <code className={C}>not installed (optional)</code>, <code className={C}>running, service connected (v…)</code>, <code className={C}>running, service not connected: &lt;reason&gt;</code>, <code className={C}>stopped</code> or <code className={C}>failed</code> with the reason and fix; a version mismatch names <code className={C}>ezz service repair</code>.{" "}<VersionBadge kind="added" version="1.4.11" />{" "}<VersionBadge kind="changed" version="1.4.13" /></li>
+        <li><strong className="text-foreground">Operator helper</strong> — <code className={C}>not installed (optional)</code>, <code className={C}>running, service connected (v…)</code>, <code className={C}>running, service not connected: &lt;reason&gt;</code>, <code className={C}>stopped</code> or <code className={C}>failed</code> with the reason and fix; a version mismatch or a stale <code className={C}>pipe-host.ps1</code> stamp names <code className={C}>ezz service repair</code>.{" "}<VersionBadge kind="added" version="1.4.11" />{" "}<VersionBadge kind="changed" version="1.4.13" />{" "}<VersionBadge kind="changed" version="1.4.14" />{" "}<VersionBadge kind="changed" version="1.4.15" /></li>
         <li><strong className={C}>Nginx owner</strong> — the account running nginx, or <code className={C}>not running</code>, plus one <code className={C}>Nginx startup entry:</code> line per Startup shortcut/script, task or service that mentions nginx.{" "}<VersionBadge kind="added" version="1.4.11" /></li>
         <li><strong className={C}>Saved changes not applied yet</strong> — nginx has not reloaded a tested config change; the line gives the reason and <code className={C}>ezz nginx reload</code>.{" "}<VersionBadge kind="added" version="1.4.11" /></li>
         <li><strong className={C}>Certificate renewals: N failing</strong> — the failing domain and its reason, shown even without a notification channel.{" "}<VersionBadge kind="added" version="1.4.10" /></li>
@@ -445,7 +445,15 @@ ezz runtime update   # move the service to a newer Node, with rollback`}</CodeBl
         <p className="text-muted leading-relaxed">
           If an update is interrupted, the CLI stays usable even when the service definition is
           broken. <code className={C}>ezz service repair</code> rewrites the unit or service entry,
-          re-pins the runtime and leaves your data untouched.
+          re-pins the runtime and leaves your data untouched. Since 1.4.14 it resolves Windows
+          PowerShell 5.1 at its real path, and when the operator helper process list cannot be read
+          it ends the helper task and stops the recorded helper PIDs (failing only if{" "}
+          <code className={C}>runtime\node.exe</code> is still locked) so repair continues and the
+          helper comes back afterwards. Since 1.4.15 repair copies the current{" "}
+          <code className={C}>pipe-host.ps1</code> and refreshes the helper before starting it again, so
+          the helper is stopped once and started once and verified running at the end.{" "}
+          <VersionBadge kind="changed" version="1.4.14" />{" "}
+          <VersionBadge kind="changed" version="1.4.15" />
         </p>
       </div>
 

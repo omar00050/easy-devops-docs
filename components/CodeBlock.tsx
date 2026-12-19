@@ -36,7 +36,7 @@ export default function CodeBlock({ children, lang, filename }: CodeBlockProps) 
   };
 
   return (
-    <div className="terminal-surface group my-6 overflow-hidden rounded-xl">
+    <div className="terminal-surface group my-6 max-w-full min-w-0 overflow-hidden rounded-xl">
       {/* Window chrome */}
       <div className="flex items-center gap-3 border-b border-white/[0.07] bg-white/[0.025] px-4 py-2.5">
         <span className="flex items-center gap-1.5" aria-hidden="true">
@@ -62,12 +62,27 @@ export default function CodeBlock({ children, lang, filename }: CodeBlockProps) 
         </button>
       </div>
 
-      <div className="docs-scroll overflow-x-auto">
+      <div className="docs-scroll w-full max-w-full min-w-0 overflow-x-auto">
         <SyntaxHighlighter
           language={lang}
           style={atomOneDark as Record<string, React.CSSProperties>}
-          customStyle={{ margin: 0, padding: "18px 20px", background: "transparent" }}
-          codeTagProps={{ style: { fontFamily: "var(--font-mono), 'Geist Mono', monospace" } }}
+          customStyle={{
+            margin: 0,
+            padding: "18px 20px",
+            background: "transparent",
+            maxWidth: "100%",
+            overflowX: "auto",
+            whiteSpace: "pre-wrap",
+            overflowWrap: "anywhere",
+          }}
+          codeTagProps={{
+            style: {
+              fontFamily: "var(--font-mono), 'Geist Mono', monospace",
+              whiteSpace: "pre-wrap",
+              overflowWrap: "anywhere",
+              wordBreak: "break-word",
+            },
+          }}
           showLineNumbers={false}
           wrapLongLines
         >
