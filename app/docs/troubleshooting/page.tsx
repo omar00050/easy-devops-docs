@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   title: "Troubleshooting",
   description:
     "Find the right Easy DevOps log for each service mode, recover a service stopped by an older update, repair a service that runs an older version than the CLI, confirm what the service is really doing, tell a clean stop from a crash, and fix the known install, UAC, runtime, update EBUSY, operator helper (including the task XML and elevated PowerShell environment), nginx owner, SSL, nginx, certificate and Hub problems.",
-  keywords: ["Easy DevOps troubleshooting", "Easy DevOps service recovery", "Easy DevOps 1.4.10", "Easy DevOps 1.4.9", "Easy DevOps 1.4.7", "Easy DevOps 1.4.6", "ezz service recover", "ezz service repair", "WinSW service", "sc.exe query EasyDevOps", "systemctl easy-devops", "service crash loop", "EPERM rename jobs.owner", "version drift", "node.exe is missing from the read-back", "ProgramData is not empty", "daemon-supervisor.cmd", "Hub says PM2 not installed", "does not route the challenge", "automatic renewal does not stop nginx", "needs_stop_confirmation", "Operator folder access failed", "Operator helper failed", "ERROR: The task XML is malformed", "task XML is malformed", "operator-task-failed.xml", "ezz operator install --dry-run", "Join-Path Cannot bind argument to parameter Path because it is null", "elevated PowerShell environment", "nginx Access is denied", "Saved changes not applied yet", "nginx file does not match settings", "backslash certificate paths", "unmanaged certificates", "conflicting server names", "Cloudflare 520 521 522 525", "Cloudflare Flexible redirect loop", "unused certificate renewal", "Updating on Windows fails with EBUSY", "elevation_required", "hand-edited nginx config", "default_server_conflict", "cert_in_use", "replacement_mismatch", "backup did not verify", "config upgrade failed", "boot restore"],
+  keywords: ["Easy DevOps troubleshooting", "Easy DevOps service recovery", "Easy DevOps 1.4.10", "Easy DevOps 1.4.9", "Easy DevOps 1.4.7", "Easy DevOps 1.4.6", "ezz service recover", "ezz service repair", "WinSW service", "sc.exe query EasyDevOps", "systemctl easy-devops", "service crash loop", "EPERM rename jobs.owner", "version drift", "node.exe is missing from the read-back", "ProgramData is not empty", "daemon-supervisor.cmd", "Hub says PM2 not installed", "does not route the challenge", "automatic renewal does not stop nginx", "needs_stop_confirmation", "Operator folder access failed", "Operator helper failed", "ERROR: The task XML is malformed", "task XML is malformed", "operator-task-failed.xml", "ezz operator install --dry-run", "Join-Path Cannot bind argument to parameter Path because it is null", "elevated PowerShell environment", "nginx Access is denied", "Saved changes not applied yet", "nginx file does not match settings", "backslash certificate paths", "unmanaged certificates", "conflicting server names", "Cloudflare 520 521 522 525", "Cloudflare Flexible redirect loop", "unused certificate renewal", "Updating on Windows fails with EBUSY", "elevation_required", "hand-edited nginx config", "default_server_conflict", "cert_in_use", "replacement_mismatch", "backup did not verify", "config upgrade failed", "boot restore", "sites down after reboot", "could not set the current runtime copy aside", "ssl list FAILING"],
   alternates: { canonical: "/docs/troubleshooting" },
   openGraph: {
     type: "article",
@@ -204,13 +204,13 @@ Scheduled restart job                                  # systemd will try again`
       <div className="mb-6 rounded-xl border border-amber-500/25 bg-amber-500/[0.07] p-5 text-sm">
         <div className="mb-1 font-mono text-[10px] uppercase tracking-[0.16em] text-amber-500">warning</div>
         <p className="text-muted leading-relaxed">
-          <strong className="text-foreground">Windows Server: 1.4.12 – 1.4.14 are not recommended, 1.4.15 still fails PowerShell scripts in deploy steps through the helper, and 1.4.16 refuses Hub process actions on helper-deployed apps.</strong>{" "}
-          Upgrade to 1.4.17 or later. The per-version summary and the{" "}
+          <strong className="text-foreground">Windows Server: 1.4.12 – 1.4.14 are not recommended, 1.4.15 still fails PowerShell scripts in deploy steps through the helper, 1.4.16 refuses Hub process actions on helper-deployed apps, and 1.4.17 and earlier do not bring PM2 apps back after a reboot without sign-in.</strong>{" "}
+          Upgrade to 1.4.18 or later. The per-version summary and the{" "}
           <code className={C}>ezz update</code> EBUSY workaround are in{" "}
           <a href="/docs/windows-server#known-issues-windows-server" className="text-primary hover:underline">
             Known issues on Windows Server
           </a>
-          . Linux and Windows Personal are not affected.
+          . Linux and Windows Personal are not affected by these Windows Server issues.
         </p>
       </div>
       <p className="text-sm text-muted leading-relaxed mb-4">
@@ -1783,16 +1783,19 @@ ezz service status       # Operator folder access: ok`}</CodeBlock>
         <code className={C}>service_account</code>, <code className={C}>test mode</code>,{" "}
         <code className={C}>resurrect failed: &lt;detail&gt;</code> or a timeout. On Windows Server with
         the operator helper installed, the helper log has{" "}
+        <code className={C}>[operator-helper] boot restore: N of M apps online</code>,{" "}
         <code className={C}>[operator-helper] boot restore: resurrected</code> or{" "}
-        <code className={C}>[operator-helper] boot restore: skipped (&lt;reason&gt;)</code>.
+        <code className={C}>[operator-helper] boot restore: skipped because &lt;reason&gt;</code>.
       </p>
       <p className="text-sm text-muted leading-relaxed mb-2">
         <strong className="text-foreground">Cause.</strong> On Linux and Windows Personal the daemon tries once on
         its first start after a server reboot to restore the saved PM2 app list when PM2 is installed, its
-        daemon is not running and <code className={C}>dump.pm2</code> exists and is not empty. On Windows
-        Server the installed operator helper does the same on its first start after the OS boot, running{" "}
-        <code className={C}>pm2 resurrect</code> then <code className={C}>pm2 save</code>. Later restarts
-        never restore, so apps you stopped stay stopped. It can be turned off in Settings → General or with{" "}
+        daemon is not running and <code className={C}>dump.pm2</code> exists and is not empty, then verifies the
+        online apps in the background (one retry after 30 s). On Windows Server the installed operator helper
+        does the same on its first start after the OS boot, running{" "}
+        <code className={C}>pm2 resurrect</code> in the operator&apos;s PM2 home and verifying with{" "}
+        <code className={C}>pm2 jlist</code>; it does not run <code className={C}>pm2 save</code> at boot.
+        Later restarts never restore, so apps you stopped stay stopped. It can be turned off in Settings → General or with{" "}
         <code className={C}>ezz processes boot-restore off</code>. It never starts a PM2 daemon to read status
         and never throws. Without the operator helper Windows Server still skips with{" "}
         <code className={C}>service_account</code>.
@@ -2345,6 +2348,113 @@ ezz operator status              # expect: Operator helper: running, service con
           Hub actions on apps deployed through the helper
         </a>
         .
+      </p>
+
+      <h3 id="sites-down-after-reboot" className="text-base font-bold mt-8 mb-3 text-foreground">
+        Sites down after a reboot until someone signs in
+        <span className={badgeFixed}>fixed in 1.4.18</span>
+      </h3>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Symptom.</strong> On Windows Server after a reboot with
+        nobody signed in, the sites stay down until someone signs in and starts PM2 or nginx. The
+        operator helper log shows <code className={C}>[operator-helper] boot restore: resurrected</code>{" "}
+        and a PM2 daemon runs with no apps, or <code className={C}>pm2 ls</code> in the operator&apos;s
+        terminal is empty until <code className={C}>pm2 resurrect</code> is run there. The service log
+        has no nginx line and nginx is not running.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Cause.</strong> Before 1.4.18 the helper ran{" "}
+        <code className={C}>pm2 resurrect</code> without the operator&apos;s{" "}
+        <code className={C}>PM2_HOME</code> and on the service runtime Node; a missing dump printed{" "}
+        <code className={C}>No processes saved</code> with exit code 0 and was logged as{" "}
+        <code className={C}>resurrected</code>. nginx had no boot start by default and logged nothing.
+        Linux and Windows Personal were not affected by this Windows Server problem.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-8">
+        <strong className="text-foreground">Fix.</strong> Update to 1.4.18 and run{" "}
+        <code className={C}>ezz service repair</code> from an Administrator PowerShell, then check{" "}
+        <code className={C}>ezz service status</code> for the{" "}
+        <code className={C}>After a reboot without sign-in:</code> block. What happens at boot, the
+        log lines to look for, every warning and fix, the elevated PM2 daemon fix, the PM2-on-runtime-Node
+        fix, the <code className={C}>dump.pm2</code> backups and the one-time{" "}
+        <code className={C}>Start nginx with the service</code> default are in{" "}
+        <a href="/docs/windows-server#reboot-without-sign-in" className="text-primary hover:underline">
+          Sites come back after a reboot without sign-in
+        </a>
+        .
+      </p>
+
+      <h3 id="repair-runtime-copy-eperm" className="text-base font-bold mt-8 mb-3 text-foreground">
+        ezz service repair: could not set the current runtime copy aside (EPERM)
+        <span className={badgeFixed}>fixed in 1.4.18</span>
+      </h3>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Symptom.</strong> On Windows Server,{" "}
+        <code className={C}>ezz service repair</code> fails with{" "}
+        <code className={C}>could not set the current runtime copy aside (EPERM), so nothing was changed; the service is running again.</code>{" "}
+        It then lists each process holding{" "}
+        <code className={C}>&lt;dataDir&gt;\runtime</code> as{" "}
+        <code className={C}>pid &lt;pid&gt; &lt;name&gt; (&lt;user&gt;): &lt;command line&gt;</code>{" "}
+        and ends with <code className={C}>Close any program holding the runtime folder open, then run ezz service repair again.</code>{" "}
+        and <code className={C}>If no program is listed: Resource Monitor → CPU → Associated Handles, search for runtime.</code>
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Cause.</strong> A process is running or loading{" "}
+        <code className={C}>node.exe</code> from the runtime folder, so Windows refuses to rename the
+        folder. The usual holder is PM2: before 1.4.18 the helper started the PM2 daemon and the apps
+        with the service runtime Node, so a PM2 daemon or app kept the folder locked (and a later
+        runtime update would change the Node the apps use). Repair waits up to 30 s for Easy
+        DevOps&apos;s own daemon and helper processes and stops only those; PM2 and any other holder are
+        never killed, and repair changes nothing while they remain.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Fix.</strong> If the holder is PM2, repair prints the exact
+        steps:
+      </p>
+      <CodeBlock lang="powershell" filename="PowerShell (operator) and Administrator PowerShell">{`# in the operator's PowerShell (not elevated)
+pm2 save
+pm2 kill
+
+# in an Administrator PowerShell
+ezz service repair
+
+# back in the operator's PowerShell (not elevated)
+pm2 resurrect`}</CodeBlock>
+      <p className="text-sm text-muted leading-relaxed mb-8">
+        The message says: <code className={C}>PM2 runs on the Easy DevOps runtime copy. In the operator&apos;s PowerShell run: pm2 save; pm2 kill - then ezz service repair (Administrator PowerShell), then pm2 resurrect from a normal window. 1.4.18&apos;s operator helper starts PM2 with your own Node, so this does not come back.</code>{" "}
+        For any other holder, close the program the repair listed, then run{" "}
+        <code className={C}>ezz service repair</code> again. See{" "}
+        <a href="/docs/windows-server#reboot-without-sign-in" className="text-primary hover:underline">
+          Sites come back after a reboot without sign-in
+        </a>
+        .
+      </p>
+
+      <h3 id="ssl-stale-failure" className="text-base font-bold mt-8 mb-3 text-foreground">
+        ezz ssl list shows FAILING for a renewed certificate
+        <span className={badgeFixed}>fixed in 1.4.18</span>
+      </h3>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Symptom.</strong>{" "}
+        <code className={C}>ezz ssl list</code> (and the dashboard) marks a certificate{" "}
+        <code className={C}>FAILING</code> even though the certificate on disk was renewed after the
+        failed attempt, or a certificate that is not due for renewal still shows{" "}
+        <code className={C}>FAILING</code> from an old failure. The same stale state appears in Hub
+        data.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Cause.</strong> A recorded renewal failure in{" "}
+        <code className={C}>sslAutoRenewState</code> was not cleared when the certificate on disk was
+        newer than the failed attempt, and every recorded failure was shown as FAILING whether or not
+        the certificate was due.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-8">
+        <strong className="text-foreground">Fix.</strong> Update to 1.4.18. A recorded failure is now
+        cleared when the certificate on disk is newer than the failed attempt (notBefore or file
+        mtime after the attempt). A certificate that is not due shows the note{" "}
+        <code className={C}>last attempt failed on &lt;date&gt;: &lt;reason&gt;</code> and never
+        FAILING; FAILING only when the certificate is due or expired and the last attempt failed. This
+        change also applies on Linux and Windows Personal.
       </p>
 
       <h3 id="unused-renewal" className="text-base font-bold mt-8 mb-3 text-foreground">

@@ -97,14 +97,16 @@ export default function WindowsServerPage() {
         Known issues on Windows Server{" "}
         <VersionBadge kind="added" version="1.4.15" />{" "}
         <VersionBadge kind="changed" version="1.4.16" />{" "}
-        <VersionBadge kind="changed" version="1.4.17" />
+        <VersionBadge kind="changed" version="1.4.17" />{" "}
+        <VersionBadge kind="changed" version="1.4.18" />
       </h2>
       <div className="mb-6 rounded-xl border border-amber-500/25 bg-amber-500/[0.07] p-5 text-sm">
         <div className="mb-1 font-mono text-[10px] uppercase tracking-[0.16em] text-amber-500">warning</div>
         <p className="text-muted leading-relaxed">
           <strong className="text-foreground">1.4.12 – 1.4.14 on Windows Server are not recommended.</strong>{" "}
-          Upgrade to 1.4.17 or later; 1.4.15 still fails PowerShell scripts inside deploy steps through the helper,
-          and 1.4.16 refuses Hub process actions and restarts of apps deployed through the helper.
+          Upgrade to 1.4.18 or later; 1.4.15 still fails PowerShell scripts inside deploy steps through the helper,
+          1.4.16 refuses Hub process actions and restarts of apps deployed through the helper, and 1.4.17 and
+          earlier do not bring PM2 apps back after a reboot without sign-in.
         </p>
       </div>
       <ul className="list-disc pl-5 space-y-2 text-sm text-muted leading-relaxed mb-4">
@@ -137,6 +139,11 @@ export default function WindowsServerPage() {
           — the owner check compared the app&apos;s PM2 owner with the service process&apos;s own username
           instead of routing by owner. Fixed in 1.4.17.
         </li>
+        <li>
+          <strong className="text-foreground">1.4.17 and earlier:</strong> PM2 apps and nginx do not come back
+          after a reboot without sign-in; fixed in 1.4.18.{" "}
+          <VersionBadge kind="changed" version="1.4.18" />
+        </li>
       </ul>
       <p className="text-sm text-muted leading-relaxed mb-4">
         <strong className="text-foreground">1.4.15</strong> fixes the earlier connection issues: the pipe
@@ -154,7 +161,12 @@ export default function WindowsServerPage() {
         <strong className="text-foreground">1.4.17</strong> routes every action on a deployed app or PM2
         process by its owner (below), keeps the project&apos;s own log files from a failed release, and lets
         large or long builds (including Turbopack) run through the helper without losing their output.{" "}
-        <VersionBadge kind="changed" version="1.4.17" />
+        <strong className="text-foreground">1.4.18</strong> makes PM2 apps and nginx come back after a
+        reboot without sign-in: the helper runs PM2 with the operator&apos;s own home and Node, verifies
+        that every saved app is online, nginx starts at boot by default once in Server mode, and
+        <code className={C}>ezz service status</code> lists reboot-readiness warnings (below).{" "}
+        <VersionBadge kind="changed" version="1.4.17" />{" "}
+        <VersionBadge kind="changed" version="1.4.18" />
       </p>
       <p className="text-sm text-muted leading-relaxed mb-3">
         <strong className="text-foreground">
@@ -170,6 +182,206 @@ ezz service repair`}</CodeBlock>
       <p className="text-sm text-muted leading-relaxed mb-10">
         Linux and Windows Personal are not affected by these Windows Server issues.{" "}
         <VersionBadge kind="changed" version="1.4.15" />
+      </p>
+
+      <h2 id="reboot-without-sign-in" className="text-xl font-bold mt-10 mb-4 text-foreground">
+        Sites come back after a reboot without sign-in{" "}
+        <VersionBadge kind="added" version="1.4.18" />
+      </h2>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        On Windows Server the background service starts at boot as the service account, and the
+        operator helper task starts at boot as your account with S4U and least privilege. Neither
+        waits for someone to sign in. 1.4.18 makes both halves of a reboot reliable:
+      </p>
+      <ul className="list-disc pl-5 space-y-2 text-sm text-muted leading-relaxed mb-6">
+        <li>
+          <strong className="text-foreground">PM2 apps.</strong> The helper runs every PM2 command in
+          the operator&apos;s environment with <code className={C}>PM2_HOME</code> set to the
+          operator&apos;s own <code className={C}>PM2_HOME</code> (or{" "}
+          <code className={C}>&lt;profile&gt;\.pm2</code>) and with the operator&apos;s own{" "}
+          <code className={C}>node.exe</code> (next to <code className={C}>pm2.cmd</code>, or the first
+          one on the operator&apos;s PATH outside the service runtime folder). On its first start
+          after boot, when <code className={C}>pm2RestoreAfterReboot</code> is on (the default), PM2
+          is installed, no daemon is running and <code className={C}>dump.pm2</code> exists and is not
+          empty, it runs <code className={C}>pm2 resurrect</code>, then{" "}
+          <code className={C}>pm2 jlist</code> to compare the online names with the dump names. If none
+          or fewer than all apps are online it waits 30 seconds and runs{" "}
+          <code className={C}>pm2 resurrect</code> once more, then checks again. It does{" "}
+          <strong className="text-foreground">not</strong> run <code className={C}>pm2 save</code> at
+          boot, and <code className={C}>pm2 resurrect</code> printing{" "}
+          <code className={C}>No processes saved</code> or{" "}
+          <code className={C}>DUMP file doesn&apos;t exist</code> is a failure, not a success. While a
+          boot restore is incomplete, the helper also skips its automatic save after
+          start/stop/restart/reload/delete so the saved list is never shrunk.
+        </li>
+        <li>
+          <strong className="text-foreground">nginx.</strong> In Server mode, &quot;Start nginx with
+          the service&quot; (<code className={C}>nginxStartWithService</code>) now works on its own,
+          without &quot;nginx is managed by the service&quot; also being on, and the daemon starts
+          nginx at boot when a domain needs it. Linux and Windows Personal never start nginx.
+        </li>
+        <li>
+          <strong className="text-foreground">Boot verification.</strong> The result is recorded in
+          the <code className={C}>boot-checks</code> key and shown by{" "}
+          <code className={C}>ezz service status</code> and the dashboard. A failed PM2 or nginx boot
+          check sends one notification to the <code className={C}>nginx_down</code> channels:
+          <code className={C}>PM2 apps did not come back after reboot: N of M online (missing: …) — &lt;reason&gt;</code>{" "}
+          or <code className={C}>nginx did not start at boot: &lt;error&gt;</code>.
+        </li>
+      </ul>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        <strong className="text-foreground">Log lines to look for.</strong> In{" "}
+        <code className={C}>&lt;dataDir&gt;/logs/operator-helper.log</code> the helper logs its
+        decision and result at boot:
+      </p>
+      <CodeBlock lang="text" filename="operator-helper.log">{`[operator-helper] pm2: PM2_HOME=C:\\Users\\Administrator\\.pm2, node=C:\\Program Files\\nodejs\\node.exe (pm2-dir)
+[operator-helper] boot restore: first start since boot=yes (…), PM2 daemon running=no, dump=C:\\Users\\Administrator\\.pm2\\dump.pm2 (20 apps), setting=on, PM2_HOME=C:\\Users\\Administrator\\.pm2
+[operator-helper] boot restore: 20 of 20 apps online
+[operator-helper] boot restore: 18 of 20 apps online (after retry)
+[operator-helper] boot restore: not online: app-a, app-b
+[operator-helper] boot restore: skipped because …`}</CodeBlock>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        In the service log (or <code className={C}>ezz service logs</code>) nginx logs exactly one
+        line at every start:
+      </p>
+      <CodeBlock lang="text" filename="service log">{`nginx: started at boot
+nginx: not started at boot because "Start nginx with the service" is off (Settings -> Service)
+nginx: not started at boot because already running (owner <account>)
+nginx: not started at boot because nginx.exe not found in <dir>
+nginx: not started at boot because no domain needs it
+nginx: failed to start at boot: <exact error>`}</CodeBlock>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        <strong className="text-foreground">
+          &quot;Start nginx with the service&quot; defaults on once in Server mode.
+        </strong>{" "}
+        When the config has no <code className={C}>nginxBootStartDecision</code>, the daemon decides
+        once at start and records <code className={C}>&#123; at, version, action, managed, reason &#125;</code>.
+        If the setting is already on it is kept. If <code className={C}>nginx.exe</code> exists in{" "}
+        <code className={C}>nginxDir</code> and no scheduled task or Windows service starts nginx
+        (Startup-folder shortcuts do not count: they run only at sign-in), it turns{" "}
+        <code className={C}>nginxStartWithService</code> on — and{" "}
+        <code className={C}>nginxManagedByService</code> too when the operator helper is installed —
+        and logs:
+      </p>
+      <CodeBlock lang="text" filename="service log">{`nginx: "Start nginx with the service" was turned on by 1.4.18 so nginx starts at boot without a sign-in (turn it off in Settings -> Service if you start nginx another way).`}</CodeBlock>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        Otherwise it is kept off with the reason (not installed, or started by a named task or
+        service). Because off was the default before 1.4.18 and indistinguishable from a choice, it
+        is decided once; after that, turning it off in Settings → Service is a deliberate choice and
+        is never overridden. If nginx is started at boot while{" "}
+        <code className={C}>nginxManagedByService</code> is off, the service warns{" "}
+        <code className={C}>nginx_service_unmanaged</code>; run{" "}
+        <code className={C}>ezz operator install</code>, then{" "}
+        <code className={C}>ezz server enable-all</code> (Administrator PowerShell).
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        <strong className="text-foreground">Reboot warnings.</strong>{" "}
+        <code className={C}>ezz service status</code> prints an{" "}
+        <code className={C}>After a reboot without sign-in:</code> block (or{" "}
+        <code className={C}>Reboot check: nothing found</code>) with one line and one fix per
+        finding. The same warnings appear in <code className={C}>GET /api/service</code>, the
+        dashboard Settings → Service card and banner, and Hub{" "}
+        <code className={C}>service:state.rebootWarnings</code>:
+      </p>
+      <ul className="list-disc pl-5 space-y-2 text-sm text-muted leading-relaxed mb-6">
+        <li>
+          <strong className="text-foreground">helper_missing (danger):</strong>{" "}
+          <code className={C}>PM2 apps will not come back after a reboot without sign-in: the operator helper is not installed.</code>{" "}
+          Fix: <code className={C}>Run ezz operator install in an Administrator PowerShell.</code>
+        </li>
+        <li>
+          <strong className="text-foreground">helper_not_connected (danger):</strong>{" "}
+          <code className={C}>PM2 apps will not come back after a reboot without sign-in: the operator helper is not running or the service is not connected.</code>{" "}
+          Fix: <code className={C}>Run ezz operator restart in an Administrator PowerShell, then check ezz operator status.</code>
+        </li>
+        <li>
+          <strong className="text-foreground">dump_stale (warning):</strong>{" "}
+          <code className={C}>N running PM2 apps are not in dump.pm2 and will not come back after a reboot: …</code>{" "}
+          Fix: <code className={C}>Run pm2 save (as the operator) after starting or changing apps.</code>
+        </li>
+        <li>
+          <strong className="text-foreground">pm2_elevated (danger):</strong>{" "}
+          <code className={C}>The PM2 daemon was started from an elevated (Administrator) window, so the operator helper cannot reach it.</code>{" "}
+          Fix: <code className={C}>In that elevated window run pm2 save and then pm2 kill; then run pm2 resurrect from a normal (not elevated) window. The helper starts PM2 non-elevated itself after a reboot.</code>{" "}
+          The same message and fix come back as <code className={C}>code: &quot;pm2_elevated&quot;</code>{" "}
+          from a helper PM2 action that gets <code className={C}>connect EPERM \\.\pipe\rpc.sock</code>.
+        </li>
+        <li>
+          <strong className="text-foreground">pm2_runtime_node (warning):</strong>{" "}
+          <code className={C}>PM2 apps run on the Easy DevOps service runtime (…); ezz service repair and updates cannot replace it while they run.</code>{" "}
+          Fix: <code className={C}>After updating, redeploy them or run pm2 delete &lt;name&gt; and start them again from a normal window, then pm2 save.</code>{" "}
+          A daemon or app on the runtime copy also keeps{" "}
+          <code className={C}>ezz service repair</code> from setting the runtime folder aside. Move
+          the apps off it from your own (non-elevated) PowerShell: run{" "}
+          <code className={C}>pm2 save</code>, then <code className={C}>pm2 kill</code>, then{" "}
+          <code className={C}>ezz service repair</code> in an Administrator PowerShell, then{" "}
+          <code className={C}>pm2 resurrect</code> from a normal window. 1.4.18&apos;s helper starts
+          PM2 with your own Node, so it does not come back.
+        </li>
+        <li>
+          <strong className="text-foreground">nginx_not_at_boot (danger):</strong>{" "}
+          <code className={C}>nginx will not start after a reboot without sign-in: &quot;Start nginx with the service&quot; is off and no scheduled task or service starts it.</code>{" "}
+          Fix: <code className={C}>Turn on Start nginx with the service: ezz server enable-all (Administrator PowerShell) or Settings → Service.</code>
+        </li>
+        <li>
+          <strong className="text-foreground">nginx_startup_folder_only (warning):</strong>{" "}
+          <code className={C}>nginx starts only from a Startup-folder shortcut, which runs after someone signs in.</code>{" "}
+          Fix: <code className={C}>Turn on Start nginx with the service: ezz server enable-all (Administrator PowerShell) or Settings → Service.</code>
+        </li>
+        <li>
+          <strong className="text-foreground">nginx_service_unmanaged (warning):</strong>{" "}
+          <code className={C}>nginx is started by the service at boot, but the dashboard and CLI cannot control a service-owned nginx unless it is managed by the service.</code>{" "}
+          Fix: <code className={C}>Run ezz operator install, then ezz server enable-all (Administrator PowerShell).</code>
+        </li>
+        <li>
+          <strong className="text-foreground">boot_check_failed (danger):</strong>{" "}
+          the last recorded <code className={C}>boot-checks</code> PM2 or nginx record is{" "}
+          <code className={C}>ok: false</code> (for example{" "}
+          <code className={C}>PM2 apps did not come back after reboot: 0 of 20 online (missing: …) — &lt;reason&gt;</code>{" "}
+          or <code className={C}>nginx did not start at boot: &lt;error&gt;</code>). Fix:{" "}
+          <code className={C}>Check ezz operator logs and the service log; fix the cause, then run pm2 resurrect / start nginx.</code>
+        </li>
+        <li>
+          <strong className="text-foreground">wmic_missing (info, any Windows mode):</strong> PM2 is
+          installed and <code className={C}>%SystemRoot%\System32\wbem\WMIC.exe</code> is absent. PM2
+          shows 0b memory and writes <code className={C}>spawn wmic ENOENT</code> to{" "}
+          <code className={C}>pm2.log</code> every 30 s (the log grows without bound). Fix: update
+          PM2 to 7.1.1 or later (<code className={C}>npm i -g pm2@latest</code>, then{" "}
+          <code className={C}>pm2 update</code>; PM2 7.x uses pidusage 4.x with a PowerShell
+          fallback), or add Windows&apos; WMIC feature:{" "}
+          <code className={C}>DISM /Online /Add-Capability /CapabilityName:WMIC~~~~</code>. Easy
+          DevOps never edits PM2&apos;s files.
+        </li>
+      </ul>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        <strong className="text-foreground">Backups of the saved PM2 list.</strong> Every{" "}
+        <code className={C}>pm2 save</code> the helper runs first copies{" "}
+        <code className={C}>dump.pm2</code> to{" "}
+        <code className={C}>dump.pm2.&lt;timestamp&gt;.bak</code> in the same PM2 home and keeps the
+        newest 5 of its own timestamped copies; PM2&apos;s own <code className={C}>dump.pm2.bak</code>{" "}
+        is never touched. If that copy fails, the save is refused and nothing runs. The helper never
+        saves after a resurrect or at boot.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        <strong className="text-foreground">Repair and runtime-folder holders.</strong>{" "}
+        <code className={C}>ezz service repair</code> now lists any process whose executable is
+        under <code className={C}>&lt;dataDir&gt;\runtime</code> (PID, name, user, short command
+        line), waits up to 30 s for the service&apos;s own daemon/helper and stops only those. PM2
+        and any other holder are never killed: repair stops before changing anything, starts the
+        service again and names each holder with the fix (see{" "}
+        <a href="/docs/troubleshooting#repair-runtime-copy-eperm" className="text-primary hover:underline">
+          Troubleshooting
+        </a>
+        ).
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-10">
+        <strong className="text-foreground">Linux and Windows Personal.</strong> Only two things
+        changed there: after the daemon&apos;s <code className={C}>resurrected</code> line it now
+        verifies the online app count in the background (one retry after 30 s) and records{" "}
+        <code className={C}>bootChecks.pm2</code>, and a stale renewal failure on a renewed
+        certificate is a note (<code className={C}>last attempt failed on &lt;date&gt;: &lt;reason&gt;</code>)
+        instead of <code className={C}>FAILING</code> in <code className={C}>ezz ssl list</code>, the
+        dashboard and Hub data. nginx at boot stays Windows Server only.
       </p>
 
       <h2 id="nginx-owner" className="text-xl font-bold mt-10 mb-4 text-foreground">
@@ -206,8 +418,16 @@ ezz service repair`}</CodeBlock>
         <code className={C}>service:state.nginxOwner</code>.
       </p>
       <p className="text-sm text-muted leading-relaxed mb-4">
-        Two Windows Server settings, both <strong className="text-foreground">off by default</strong>{" "}
-        in Settings → Service, let the service own nginx:
+        Two Windows Server settings in Settings → Service let the service own nginx.{" "}
+        <code className={C}>nginxManagedByService</code> is{" "}
+        <strong className="text-foreground">off by default</strong>.{" "}
+        <code className={C}>nginxStartWithService</code> is effective on its own since 1.4.18 and is
+        turned on once in Server mode when nginx is installed and no scheduled task or service starts
+        it (see{" "}
+        <a href="#reboot-without-sign-in" className="text-primary hover:underline">
+          Sites come back after a reboot without sign-in
+        </a>
+        ):
       </p>
       <ul className="list-disc pl-5 space-y-2 text-sm text-muted leading-relaxed mb-6">
         <li>
@@ -227,9 +447,13 @@ ezz service repair`}</CodeBlock>
             <code className={C}>nginxStartWithService</code> - &quot;Start nginx with the
             service&quot;
           </strong>
-          . Effective only while the first setting is on. When the daemon starts and nginx is not
-          running, it starts nginx as the service account, so a reboot brings nginx back with no
-          sign-in.
+          . Effective on its own in Server mode since 1.4.18. When the daemon starts and nginx is
+          not running, it starts nginx as the service account, so a reboot brings nginx back with
+          no sign-in, and logs one line for every outcome (see{" "}
+          <a href="#reboot-without-sign-in" className="text-primary hover:underline">
+            reboot logs
+          </a>
+          ).
         </li>
       </ul>
       <p className="text-sm text-muted leading-relaxed mb-4">
@@ -486,11 +710,13 @@ ezz operator uninstall        # removes the task and helper files only
         When the helper is reachable, authenticated, version-matched and its service channel is
         fresh, Hub process actions, app-scoped deploy process control and Hub deploys work on
         Windows Server through it. The helper also runs <code className={C}>pm2 save</code> after
-        every mutating pm2 command it performs. When "Restore PM2 apps after a server reboot" is on
-        (the default), its first start after an OS boot runs <code className={C}>pm2 resurrect</code>{" "}
-        and then <code className={C}>pm2 save</code> once, if PM2 is installed, its daemon is not
-        running and a non-empty saved dump exists. Later restarts never restore. The helper reports
-        its status every 10 seconds to{" "}
+        every mutating pm2 command it performs (with a timestamped backup first). When "Restore PM2
+        apps after a server reboot" is on (the default), its first start after an OS boot runs{" "}
+        <code className={C}>pm2 resurrect</code> in the operator&apos;s PM2 home and verifies the
+        online apps with <code className={C}>pm2 jlist</code> (one retry after 30 s), if PM2 is
+        installed, its daemon is not running and a non-empty saved dump exists; it never runs{" "}
+        <code className={C}>pm2 save</code> at boot. Later restarts never restore. The helper
+        reports its status every 10 seconds to{" "}
         <code className={C}>&lt;dataDir&gt;/operator-helper/status.json</code> and logs to{" "}
         <code className={C}>&lt;dataDir&gt;/logs/operator-helper.log</code>.
       </p>
@@ -762,9 +988,9 @@ ezz server enable-all --undo --confirm`}</CodeBlock>
             <td className="py-3 px-4 text-muted text-xs leading-relaxed">Nothing, unless nginx is owned by another account — then run the owner fix.</td>
           </tr>
           <tr className="bg-primary/[0.015]">
-            <td className="py-3 px-4 text-foreground font-medium whitespace-nowrap">Restore PM2 apps after reboot{" "}<VersionBadge kind="added" version="1.4.10" />{" "}<VersionBadge kind="changed" version="1.4.11" /></td>
-            <td className="py-3 px-4 text-muted text-xs leading-relaxed">Applies through the installed helper on its first start after an OS boot: <code className={C}>pm2 resurrect</code> then <code className={C}>pm2 save</code> once. Without the helper it still waits for you to sign in.</td>
-            <td className="py-3 px-4 text-muted text-xs leading-relaxed">Install the helper and keep Settings → General → "Restore PM2 apps after a server reboot" on (default). Run <code className={C}>pm2 save</code> after changing your app list.</td>
+            <td className="py-3 px-4 text-foreground font-medium whitespace-nowrap">Restore PM2 apps after reboot{" "}<VersionBadge kind="added" version="1.4.10" />{" "}<VersionBadge kind="changed" version="1.4.11" />{" "}<VersionBadge kind="changed" version="1.4.18" /></td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed">Applies through the installed helper on its first start after an OS boot: <code className={C}>pm2 resurrect</code> in the operator&apos;s PM2 home, then <code className={C}>pm2 jlist</code> verifies that all saved apps are online (one retry after 30 s); no <code className={C}>pm2 save</code> at boot. Without the helper it still waits for you to sign in.</td>
+            <td className="py-3 px-4 text-muted text-xs leading-relaxed">Install the helper and keep Settings → General → "Restore PM2 apps after a server reboot" on (default). Run <code className={C}>pm2 save</code> after changing your app list; see <a href="#reboot-without-sign-in" className="text-primary hover:underline">Sites come back after a reboot without sign-in</a>.</td>
           </tr>
         </tbody>
       </table>
