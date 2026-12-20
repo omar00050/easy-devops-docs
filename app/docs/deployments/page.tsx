@@ -144,7 +144,32 @@ export default function DeploymentsPage() {
         or <code className={C}>robocopy</code>. A refused step names the step and the exact command and suggests
         wrapping it in an npm script or putting it in a script file inside the release folder. A failed step shows
         the command, exit code and its last output lines readably; the full output stays in the deploy log, and a
-        build step logs available memory when it starts.
+        build step logs available memory when it starts. Since 1.4.17 a large step keeps a bounded tail (4 MiB per
+        stream) of its output and the helper accepts the engine&apos;s 20-minute step timeout, so a noisy{" "}
+        <code className={C}>next build --turbo</code> is not cut off. <code className={C}>@svgr/webpack</code>{" "}
+        needs its own Turbopack rule — <code className={C}>experimental.turbo.rules</code> in Next 15,{" "}
+        <code className={C}>turbopack.rules</code> in Next 16, with{" "}
+        <code className={C}>{`'*.svg': { loaders: ['@svgr/webpack'], as: '*.js' }`}</code> — because Turbopack
+        ignores the <code className={C}>webpack()</code> function; without it an <code className={C}>.svg</code>{" "}
+        import fails at prerender with <code className={C}>Element type is invalid … got: object</code>.{" "}
+        <VersionBadge kind="changed" version="1.4.17" />
+      </p>
+
+      <h3 id="failed-release-logs" className="text-base font-bold mt-8 mb-3 text-foreground">
+        Log files kept from a failed release{" "}
+        <VersionBadge kind="added" version="1.4.17" />
+      </h3>
+      <p className="text-muted text-sm leading-relaxed mb-4">
+        A deployment that fails before the switch used to have its release folder deleted — including the
+        project&apos;s own log files (for example <code className={C}>.kan-runtime/logs/build.log</code>), so the
+        real build error could not be read afterwards. Since 1.4.17 every regular{" "}
+        <code className={C}>*.log</code> file under the release (outside <code className={C}>node_modules</code>{" "}
+        and <code className={C}>.git</code>) is copied into the app&apos;s deploy history before the folder is
+        removed: the newest 256 KiB of each file, at most 1 MiB and 20 files per run, app secrets redacted, and
+        only the last three failed runs are kept per app. The deployment shows links to each kept file in the
+        dashboard (<code className={C}>GET /api/deployments/:id/runs/:runId/failed-log?path=…</code>) and the Hub{" "}
+        (<code className={C}>hub:manageDeploy {`{ action: 'runFailedLog' }`}</code> with{" "}
+        <code className={C}>deploy.logs</code>); the run record lists them as <code className={C}>failedLogs</code>.
       </p>
 
       <h2 id="requirements" className="text-xl font-bold mt-10 mb-4 text-foreground">Requirements</h2>
@@ -507,6 +532,7 @@ export default function DeploymentsPage() {
       <CodeBlock lang="text" filename="In the deployments folder">{`ez_deploys/<app>/releases/<id>/    ← one checkout per deployment, built in place
 ez_deploys/<app>/shared/           ← the persistent paths (folders and files) listed under persistent data
 ez_deploys/<app>/logs/<id>.log     ← that deployment's output
+ez_deploys/<app>/failed-logs/<id>/ ← *.log files kept from a failed release (last 3)
 ez_deploys/<app>/runs/<id>.json    ← that deployment's state
 ez_deploys/<app>/id_deploy         ← the app's private deploy key (mode 600)
 ez_deploys/<app>/known_hosts       ← GitHub's pinned host keys, written before a fetch`}</CodeBlock>

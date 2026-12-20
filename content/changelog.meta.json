@@ -1,6 +1,6 @@
 {
   "generatedBy": "scripts/sync-changelog.mjs",
   "source": "../CHANGELOG.md",
-  "sha256": "6555fd89d1eefbdbe8a7691f8a1d4fe7533a5c8642989ef89eae055d3c827bb8",
+  "sha256": "51aad9443a53341d2b5f448e47371024480af6c8b121064b62fda3f58b9ca1dd",
   "note": "Synced from the workspace root CHANGELOG.md. Do not edit by hand."
 }

@@ -204,8 +204,8 @@ Scheduled restart job                                  # systemd will try again`
       <div className="mb-6 rounded-xl border border-amber-500/25 bg-amber-500/[0.07] p-5 text-sm">
         <div className="mb-1 font-mono text-[10px] uppercase tracking-[0.16em] text-amber-500">warning</div>
         <p className="text-muted leading-relaxed">
-          <strong className="text-foreground">Windows Server: 1.4.12 – 1.4.14 are not recommended, and 1.4.15 still fails PowerShell scripts in deploy steps through the helper.</strong>{" "}
-          Upgrade to 1.4.16 or later. The per-version summary and the{" "}
+          <strong className="text-foreground">Windows Server: 1.4.12 – 1.4.14 are not recommended, 1.4.15 still fails PowerShell scripts in deploy steps through the helper, and 1.4.16 refuses Hub process actions on helper-deployed apps.</strong>{" "}
+          Upgrade to 1.4.17 or later. The per-version summary and the{" "}
           <code className={C}>ezz update</code> EBUSY workaround are in{" "}
           <a href="/docs/windows-server#known-issues-windows-server" className="text-primary hover:underline">
             Known issues on Windows Server
@@ -2307,6 +2307,44 @@ ezz service status               # expect: Service account: <live account>`}</Co
         (or <code className={C}>via hmac</code> if identity/PID could not be read). To roll back:{" "}
         <code className={C}>npm i -g easy-devops@1.4.14</code>, then{" "}
         <code className={C}>ezz service repair</code>.
+      </p>
+
+      <h3 id="hub-process-action-refused-owner" className="text-base font-bold mt-8 mb-3 text-foreground">
+        Hub restart of a deployed app says it &quot;belongs to OS user … not SYSTEM&quot; (1.4.16){" "}
+        <VersionBadge kind="changed" version="1.4.17" />
+      </h3>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Symptom.</strong> On Windows Server 1.4.16 with the service
+        running as LocalSystem and the operator helper connected, restarting, stopping or starting an app
+        deployed through the helper from the Hub (or the local dashboard) is refused with{" "}
+        <code className={C}>
+          &quot;ez-cst-board&quot; belongs to OS user &quot;admin&quot;, not &quot;SYSTEM&quot;. PM2 keeps a
+          separate process list per user. Sign in as that user to control it.
+        </code>
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Cause.</strong> The app runs in the operator&apos;s (admin) PM2 —
+        the PM2 the operator helper serves — but the owner check compared the app&apos;s PM2 owner with the
+        service process&apos;s own OS username (<code className={C}>SYSTEM</code>) instead of routing by owner.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Fix.</strong> Update to 1.4.17 from an Administrator PowerShell,
+        then retry the action:
+      </p>
+      <CodeBlock lang="powershell" filename="Administrator PowerShell">{`cd C:\\
+npm i -g easy-devops@1.4.17
+ezz service repair
+ezz operator status              # expect: Operator helper: running, service connected (v1.4.17)`}</CodeBlock>
+      <p className="text-sm text-muted leading-relaxed mb-8">
+        1.4.17 routes by owner: an app owned by the recorded operator runs through the connected helper, an
+        app owned by the live service identity runs directly, and a third owner is refused with the real
+        owner, operator and helper state. If the helper is stopped or the service is not connected, the
+        refusal says so — run <code className={C}>ezz operator restart</code> in an Administrator PowerShell.
+        See{" "}
+        <a href="/docs/windows-server#hub-actions-helper" className="text-primary hover:underline">
+          Hub actions on apps deployed through the helper
+        </a>
+        .
       </p>
 
       <h3 id="unused-renewal" className="text-base font-bold mt-8 mb-3 text-foreground">

@@ -96,13 +96,15 @@ export default function WindowsServerPage() {
       <h2 id="known-issues-windows-server" className="text-xl font-bold mt-10 mb-4 text-foreground">
         Known issues on Windows Server{" "}
         <VersionBadge kind="added" version="1.4.15" />{" "}
-        <VersionBadge kind="changed" version="1.4.16" />
+        <VersionBadge kind="changed" version="1.4.16" />{" "}
+        <VersionBadge kind="changed" version="1.4.17" />
       </h2>
       <div className="mb-6 rounded-xl border border-amber-500/25 bg-amber-500/[0.07] p-5 text-sm">
         <div className="mb-1 font-mono text-[10px] uppercase tracking-[0.16em] text-amber-500">warning</div>
         <p className="text-muted leading-relaxed">
           <strong className="text-foreground">1.4.12 – 1.4.14 on Windows Server are not recommended.</strong>{" "}
-          Upgrade to 1.4.16 or later; 1.4.15 still fails PowerShell scripts inside deploy steps through the helper.
+          Upgrade to 1.4.17 or later; 1.4.15 still fails PowerShell scripts inside deploy steps through the helper,
+          and 1.4.16 refuses Hub process actions and restarts of apps deployed through the helper.
         </p>
       </div>
       <ul className="list-disc pl-5 space-y-2 text-sm text-muted leading-relaxed mb-4">
@@ -125,6 +127,16 @@ export default function WindowsServerPage() {
           (native programs launched from a step&apos;s PowerShell script, and Turbopack loader children);
           fixed in 1.4.16.
         </li>
+        <li>
+          <strong className="text-foreground">1.4.16:</strong> Hub restart (or stop/start) of a helper-deployed
+          app is refused with{" "}
+          <code className={C}>
+            &quot;…&quot; belongs to OS user &quot;…&quot;, not &quot;SYSTEM&quot;. PM2 keeps a separate process
+            list per user. Sign in as that user to control it.
+          </code>{" "}
+          — the owner check compared the app&apos;s PM2 owner with the service process&apos;s own username
+          instead of routing by owner. Fixed in 1.4.17.
+        </li>
       </ul>
       <p className="text-sm text-muted leading-relaxed mb-4">
         <strong className="text-foreground">1.4.15</strong> fixes the earlier connection issues: the pipe
@@ -138,7 +150,11 @@ export default function WindowsServerPage() {
         PowerShell script files (<code className={C}>powershell -NoProfile [-NonInteractive]
         -ExecutionPolicy Bypass -File scripts\&lt;name&gt;.ps1</code>) and batch files
         (<code className={C}>cmd /c scripts\&lt;name&gt;.cmd</code>) inside the release folder are
-        allowed directly. Windows Server Hub deploys are not yet announced as stable.
+        allowed directly. Windows Server Hub deploys are not yet announced as stable.{" "}
+        <strong className="text-foreground">1.4.17</strong> routes every action on a deployed app or PM2
+        process by its owner (below), keeps the project&apos;s own log files from a failed release, and lets
+        large or long builds (including Turbopack) run through the helper without losing their output.{" "}
+        <VersionBadge kind="changed" version="1.4.17" />
       </p>
       <p className="text-sm text-muted leading-relaxed mb-3">
         <strong className="text-foreground">
@@ -390,6 +406,50 @@ ezz operator uninstall        # removes the task and helper files only
         neutral working directory (your home directory, or the temp directory), never the package,
         runtime or release folder. <VersionBadge kind="changed" version="1.4.16" />
       </p>
+      <h3 id="hub-actions-helper" className="text-base font-bold mt-8 mb-3 text-foreground">
+        Hub actions on apps deployed through the helper{" "}
+        <VersionBadge kind="added" version="1.4.17" />
+      </h3>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        A deployed app runs in the operator&apos;s PM2 — the PM2 the operator helper serves. Every action on it
+        (restart, stop, start, reload, delete, logs, a redeploy&apos;s start step, a rollback&apos;s restart,{" "}
+        <code className={C}>hub:manageProcess</code>,{" "}
+        <code className={C}>hub:manageDeploy start|stop|restart</code>, and the local dashboard&apos;s Processes
+        and Deployments pages) is routed by the app&apos;s recorded owner: an app owned by the recorded operator
+        runs through the connected helper; an app owned by the live service identity runs directly; anything
+        else is refused with the real owner, the recorded operator, the live service identity and the helper
+        state. The check compares against the live service identity, never a fixed account name — so a service
+        running as <code className={C}>NT AUTHORITY\SYSTEM</code> no longer refuses an app in the
+        operator&apos;s PM2.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        When the owner is the recorded operator and the helper is stopped or the service is not connected, the
+        refusal says so and gives <code className={C}>ezz operator restart</code> in an Administrator
+        PowerShell. It never tells you to sign in as that user when the helper can do it. A refusal for a third
+        OS user is real: control it as that owner or run its PM2 under the operator account.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        <strong className="text-foreground">Failed releases keep their logs.</strong> When a deployment fails,
+        the project&apos;s own <code className={C}>*.log</code> files under the release (for example{" "}
+        <code className={C}>.kan-runtime\logs\build.log</code>) are copied into the app&apos;s deploy history
+        before the release folder is removed: the newest bytes only, size-capped, secrets redacted, last three
+        failed runs per app. They are listed on the deployment in the dashboard and the Hub; the Hub reads them
+        through <code className={C}>hub:manageDeploy</code>{" "}
+        <code className={C}>{`{ action: 'runFailedLog' }`}</code> with <code className={C}>deploy.logs</code>.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        <strong className="text-foreground">Turbopack and large builds.</strong> A step keeps a bounded tail
+        (4 MiB per stream) of its output and the helper accepts the engine&apos;s 20-minute step timeout, so a
+        noisy or long <code className={C}>next build --turbo</code> is not cut off. <code className={C}>@svgr/webpack</code>{" "}
+        needs a Turbopack rule, not only the Next <code className={C}>webpack()</code> configuration:
+        in Next 15 use <code className={C}>experimental.turbo.rules</code> and in Next 16{" "}
+        <code className={C}>turbopack.rules</code>, with{" "}
+        <code className={C}>{`'*.svg': { loaders: ['@svgr/webpack'], as: '*.js' }`}</code>. Turbopack ignores the{" "}
+        <code className={C}>webpack()</code> function; without the rule an <code className={C}>.svg</code>{" "}
+        import fails at prerender (<code className={C}>Element type is invalid … got: object</code>), and that
+        error is now kept in the deployment&apos;s history.
+      </p>
+
       <h3 id="deploy-steps-helper" className="text-base font-bold mt-8 mb-3 text-foreground">
         Example: a project whose npm scripts call PowerShell{" "}
         <VersionBadge kind="added" version="1.4.16" />
