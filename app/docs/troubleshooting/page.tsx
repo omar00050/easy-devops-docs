@@ -2457,6 +2457,47 @@ pm2 resurrect`}</CodeBlock>
         change also applies on Linux and Windows Personal.
       </p>
 
+      <h3 id="nginx-folder-permissions-status" className="text-base font-bold mt-8 mb-3 text-foreground">
+        ezz service status: nginx folder permissions: ordinary users may be able to change them{" "}
+        <VersionBadge kind="added" version="1.4.19" />
+      </h3>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Symptom.</strong> On Windows Server,{" "}
+        <code className={C}>ezz service status</code> prints{" "}
+        <code className={C}>nginx folder permissions: ordinary users may be able to change them — &lt;folder&gt;: &lt;reason&gt;</code>{" "}
+        and <code className={C}>Run ezz nginx secure-dir --confirm from an Administrator PowerShell.</code>{" "}
+        It may also list <code className={C}>review: &lt;path&gt; — &lt;group&gt;: &lt;why&gt;</code>{" "}
+        lines.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Cause.</strong> Easy DevOps creates{" "}
+        <code className={C}>C:\nginx</code> and the SSL folder under the drive root, so they inherit{" "}
+        <code className={C}>C:\</code>&apos;s permissions. On Windows Server, Users can create files
+        and folders in them; on a Windows client, Authenticated Users get Modify. Since 1.4.18 the
+        service starts nginx at boot as SYSTEM, so a local user could replace{" "}
+        <code className={C}>nginx.exe</code> or add a DLL or an included{" "}
+        <code className={C}>.conf</code>. Explicit write grants and files owned by another account
+        are listed as <code className={C}>review:</code> lines.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Fix.</strong> Run <code className={C}>ezz nginx secure-dir</code>{" "}
+        to see what is open. Run <code className={C}>ezz nginx secure-dir --confirm</code> from an
+        Administrator PowerShell (it offers to relaunch elevated). If it lists{" "}
+        <code className={C}>review:</code> lines, remove that explicit grant or take ownership back
+        by hand; Easy DevOps never changes them. If it says{" "}
+        <code className={C}>your account has no access of its own here yet</code>, run{" "}
+        <code className={C}>ezz service repair</code> elevated first.
+      </p>
+      <CodeBlock lang="powershell" filename="Administrator PowerShell">{`ezz nginx secure-dir
+ezz nginx secure-dir --confirm`}</CodeBlock>
+      <p className="text-sm text-muted leading-relaxed mb-8">
+        What it changes, the saved permissions and how to undo them are in{" "}
+        <a href="/docs/windows-server#nginx-folder-permissions" className="text-primary hover:underline">
+          nginx and SSL folder permissions
+        </a>
+        .
+      </p>
+
       <h3 id="unused-renewal" className="text-base font-bold mt-8 mb-3 text-foreground">
         Renewal says &quot;not used&quot; and sends no failure alert
         <span className={badgeCurrent}>new in this release</span>

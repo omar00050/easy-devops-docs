@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   title: "CLI Interface",
   description:
     "The Easy DevOps interactive CLI: the real main menu, its sub-menus, clean pages with a breadcrumb, and every scripted command (domains, ssl, nginx, operator, deploy, processes, notifications, service, hub, runtime, update, cleanup, uninstall, dashboard) and global flag, with the applied and pending output rules.",
-  keywords: ["Easy DevOps CLI", "ezz command", "interactive DevOps menu", "terminal UI", "CLI flags", "CLI pairing", "ezz domains", "ezz ssl", "ezz nginx", "ezz operator", "ezz deploy", "ezz processes", "ezz service", "--json", "--allow-stop", "--disable-distro-default", "--confirm", "nginx owner-fix", "ssl unmanaged", "domains rewrite"],
+  keywords: ["Easy DevOps CLI", "ezz command", "interactive DevOps menu", "terminal UI", "CLI flags", "CLI pairing", "ezz domains", "ezz ssl", "ezz nginx", "ezz operator", "ezz deploy", "ezz processes", "ezz service", "--json", "--allow-stop", "--disable-distro-default", "--confirm", "nginx owner-fix", "nginx secure-dir", "ezz nginx secure-dir", "ssl unmanaged", "domains rewrite"],
   alternates: { canonical: "/docs/cli" },
   openGraph: {
     type: "article",
@@ -72,8 +72,8 @@ const flags: {
   { flag: "--classic-ui", desc: "Serve the legacy EJS dashboard for one run.", badges: <VersionBadge kind="added" version="1.4.0" /> },
   { flag: "--purge", desc: "With uninstall: remove the service, the pinned runtime and the data directory, after exporting a backup.", badges: <VersionBadge kind="added" version="1.4.0" /> },
   { flag: "--days N", desc: "With cleanup: treat logs older than N days as reclaimable (default 14).", badges: <VersionBadge kind="added" version="1.4.0" /> },
-  { flag: "--yes", desc: "Answer the confirmations yes. For scripts. Never confirms stopping nginx, disabling a distribution default site, or the owner-fix, startup-cleanup, conflicts resolve and take-over actions.", badges: <VersionBadge kind="changed" version="1.4.12" /> },
-  { flag: "--confirm", desc: "Confirm a destructive or service-affecting action instead of being asked: nginx owner-fix, nginx startup-cleanup, nginx conflicts resolve and ssl take-over. Never implied by --yes.", badges: <VersionBadge kind="added" version="1.4.11" /> },
+  { flag: "--yes", desc: "Answer the confirmations yes. For scripts. Never confirms stopping nginx, disabling a distribution default site, or the nginx owner-fix, startup-cleanup, secure-dir, conflicts resolve and ssl take-over actions.", badges: <VersionBadge kind="changed" version="1.4.12" /> },
+  { flag: "--confirm", desc: "Confirm a destructive or service-affecting action instead of being asked: nginx owner-fix, nginx startup-cleanup, nginx secure-dir, nginx conflicts resolve and ssl take-over. Never implied by --yes.", badges: <VersionBadge kind="added" version="1.4.11" /> },
   { flag: "--json", desc: "Print one JSON document and nothing else; exit 0 or 1. Scripts use this instead of reading text.", badges: <VersionBadge kind="added" version="1.4.10" /> },
   { flag: "--allow-stop", desc: "With ssl issue|renew: allow a brief nginx stop for the standalone ACME challenge. Never implied by --yes.", badges: <VersionBadge kind="added" version="1.4.10" /> },
   { flag: "--all", desc: "With ssl renew: renew every certificate expiring within 30 days.", badges: <VersionBadge kind="added" version="1.4.10" /> },
@@ -279,6 +279,11 @@ export default function CliPage() {
             <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz nginx owner-fix --confirm<br />ezz nginx startup-cleanup --confirm</td>
           </tr>
           <tr>
+            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">nginx secure-dir [--confirm]{" "}<VersionBadge kind="added" version="1.4.19" /></td>
+            <td className="py-2.5 px-4 text-xs text-muted">Windows. Without <code className={C}>--confirm</code> it is a read-only check of the nginx and SSL folders that exits 1 when something is open or needs a review. <code className={C}>--confirm</code> removes inherited write access for Users and Authenticated Users and gives them read and execute back; it saves the current permissions to <code className={C}>&lt;dataDir&gt;/acl-backups/</code> first, restores them on failure, and reports explicit grants or foreign owners without changing them. Needs an Administrator PowerShell (it offers to relaunch elevated; it works in Windows Personal mode too). <code className={C}>--yes</code> never confirms it; <code className={C}>--json</code> prints one JSON document. Linux prints Not needed here.</td>
+            <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz nginx secure-dir<br />ezz nginx secure-dir --confirm<br />ezz nginx secure-dir --json</td>
+          </tr>
+          <tr>
             <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">nginx conflicts [resolve &lt;name&gt; &lt;file&gt;]{" "}<VersionBadge kind="added" version="1.4.11" /></td>
             <td className="py-2.5 px-4 text-xs text-muted">List duplicate <code className={C}>server_name</code> definitions (managed, hand-edited, legacy) and which file wins. <code className={C}>resolve</code> moves a non-winning legacy duplicate to <code className={C}>&lt;nginxDir&gt;/conf/easy-devops-backup/&lt;date&gt;/</code> (never deleted), then tests and reloads; needs <code className={C}>--confirm</code>.</td>
             <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz nginx conflicts<br />ezz nginx conflicts resolve example.com C:/nginx/conf.d/old-certbot.conf --confirm</td>
@@ -404,6 +409,7 @@ export default function CliPage() {
         <code className={C}>[warn]</code> lines. Results carry them as <code className={C}>warnings</code>.
         Actions that need explicit confirmation — <code className={C}>nginx owner-fix</code>,{" "}
         <code className={C}>nginx startup-cleanup</code>,{" "}
+        <code className={C}>nginx secure-dir</code>,{" "}
         <code className={C}>nginx conflicts resolve</code> and <code className={C}>ssl take-over</code> —
         take <code className={C}>--confirm</code>; <code className={C}>--yes</code> never implies it.
       </p>
@@ -420,7 +426,7 @@ export default function CliPage() {
           <li><code className={C}>--yes</code> does not disable the distribution default site. Pass <code className={C}>--disable-distro-default</code> with <code className={C}>nginx reject-unknown on</code>.</li>
           <li><code className={C}>--yes</code> does not overwrite a hand-edited nginx config. Pass <code className={C}>--overwrite</code> with <code className={C}>domains edit</code> or <code className={C}>domains rewrite</code>; your manual version is kept as a backup first.</li>
           <li><code className={C}>--yes</code> does not choose how to delete a certificate in use. Pass <code className={C}>--in-use=renew|replace|remove-https|refuse</code>, and <code className={C}>--replacement &lt;certificate&gt;</code> with replace.</li>
-          <li><code className={C}>--yes</code> does not confirm <code className={C}>nginx owner-fix</code>, <code className={C}>nginx startup-cleanup</code>, <code className={C}>nginx conflicts resolve</code> or <code className={C}>ssl take-over</code>. Pass <code className={C}>--confirm</code>.</li>
+          <li><code className={C}>--yes</code> does not confirm <code className={C}>nginx owner-fix</code>, <code className={C}>nginx startup-cleanup</code>, <code className={C}>nginx secure-dir</code>, <code className={C}>nginx conflicts resolve</code> or <code className={C}>ssl take-over</code>. Pass <code className={C}>--confirm</code>.</li>
         </ul>
       </div>
 

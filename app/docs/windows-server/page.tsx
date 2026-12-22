@@ -98,15 +98,17 @@ export default function WindowsServerPage() {
         <VersionBadge kind="added" version="1.4.15" />{" "}
         <VersionBadge kind="changed" version="1.4.16" />{" "}
         <VersionBadge kind="changed" version="1.4.17" />{" "}
-        <VersionBadge kind="changed" version="1.4.18" />
+        <VersionBadge kind="changed" version="1.4.18" />{" "}
+        <VersionBadge kind="changed" version="1.4.19" />
       </h2>
       <div className="mb-6 rounded-xl border border-amber-500/25 bg-amber-500/[0.07] p-5 text-sm">
         <div className="mb-1 font-mono text-[10px] uppercase tracking-[0.16em] text-amber-500">warning</div>
         <p className="text-muted leading-relaxed">
           <strong className="text-foreground">1.4.12 – 1.4.14 on Windows Server are not recommended.</strong>{" "}
-          Upgrade to 1.4.18 or later; 1.4.15 still fails PowerShell scripts inside deploy steps through the helper,
-          1.4.16 refuses Hub process actions and restarts of apps deployed through the helper, and 1.4.17 and
-          earlier do not bring PM2 apps back after a reboot without sign-in.
+          Upgrade to 1.4.19 or later; 1.4.15 still fails PowerShell scripts inside deploy steps through the helper,
+          1.4.16 refuses Hub process actions and restarts of apps deployed through the helper, 1.4.17 and
+          earlier do not bring PM2 apps back after a reboot without sign-in, and before 1.4.19 any local
+          user could replace <code className={C}>nginx.exe</code> in <code className={C}>C:\nginx</code>.
         </p>
       </div>
       <ul className="list-disc pl-5 space-y-2 text-sm text-muted leading-relaxed mb-4">
@@ -143,6 +145,20 @@ export default function WindowsServerPage() {
           <strong className="text-foreground">1.4.17 and earlier:</strong> PM2 apps and nginx do not come back
           after a reboot without sign-in; fixed in 1.4.18.{" "}
           <VersionBadge kind="changed" version="1.4.18" />
+        </li>
+        <li>
+          <strong className="text-foreground">Before 1.4.19:</strong> any local user could replace{" "}
+          <code className={C}>nginx.exe</code> in <code className={C}>C:\nginx</code> on Windows Server
+          (and add a DLL or an included <code className={C}>.conf</code>), and since 1.4.18 nginx
+          starts at boot as <code className={C}>SYSTEM</code>. Fixed in 1.4.19. See{" "}
+          <a href="#nginx-folder-permissions" className="text-primary hover:underline">
+            nginx and SSL folder permissions
+          </a>
+          . From an Administrator PowerShell: <code className={C}>cd C:\</code>,{" "}
+          <code className={C}>npm i -g easy-devops@1.4.19</code>,{" "}
+          <code className={C}>ezz service repair</code>,{" "}
+          <code className={C}>ezz service status</code>.{" "}
+          <VersionBadge kind="added" version="1.4.19" />
         </li>
       </ul>
       <p className="text-sm text-muted leading-relaxed mb-4">
@@ -182,6 +198,149 @@ ezz service repair`}</CodeBlock>
       <p className="text-sm text-muted leading-relaxed mb-10">
         Linux and Windows Personal are not affected by these Windows Server issues.{" "}
         <VersionBadge kind="changed" version="1.4.15" />
+      </p>
+
+      <h2 id="nginx-folder-permissions" className="text-xl font-bold mt-10 mb-4 text-foreground">
+        nginx and SSL folder permissions{" "}
+        <VersionBadge kind="added" version="1.4.19" />
+      </h2>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        Easy DevOps creates <code className={C}>C:\nginx</code> and the SSL folder under the drive
+        root, so they inherit <code className={C}>C:\</code>&apos;s permissions. On Windows Server,{" "}
+        <strong className="text-foreground">Users</strong> can create files and folders in them. On
+        a Windows client, <strong className="text-foreground">Authenticated Users</strong> get
+        Modify. Since 1.4.18 the service starts nginx at boot as <code className={C}>SYSTEM</code>,
+        so a local user who replaces <code className={C}>nginx.exe</code>, drops a DLL or adds an
+        included <code className={C}>.conf</code> gets SYSTEM rights.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        <strong className="text-foreground">What it changes.</strong> For each configured folder, in
+        this order:
+      </p>
+      <ol className="list-decimal pl-5 space-y-2 text-sm text-muted leading-relaxed mb-4">
+        <li>
+          Your account gets its own inherited Modify grant first, so you keep access from a normal
+          window.
+        </li>
+        <li>
+          <code className={C}>icacls &lt;dir&gt; /save /T</code> writes the current permissions to{" "}
+          <code className={C}>&lt;data dir&gt;\acl-backups\&lt;name&gt;-&lt;timestamp&gt;.acl</code>{" "}
+          (on Windows Server the data dir is <code className={C}>C:\ProgramData\easy-devops</code>).
+        </li>
+        <li>
+          <code className={C}>/inheritance:d</code> copies the inherited entries.
+        </li>
+        <li>
+          <code className={C}>/remove:g</code> removes only{" "}
+          <strong className="text-foreground">Users</strong> and{" "}
+          <strong className="text-foreground">Authenticated Users</strong>, and they get read and
+          execute back (<code className={C}>(OI)(CI)RX</code>).
+        </li>
+        <li>
+          Everything is read back by SID and checked. Windows applies the result to everything inside
+          the folder. Any failed check restores the saved permissions automatically.
+        </li>
+      </ol>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        <strong className="text-foreground">What it never touches.</strong> SYSTEM, Administrators,
+        your account and the service account. It never uses <code className={C}>/reset</code> or{" "}
+        <code className={C}>/inheritance:r</code>. Explicit write grants someone set on purpose, and
+        files owned by another account, are reported for review and never changed.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        It refuses a drive root, an incomplete read (an error, a link/reparse point inside, or more
+        than 20,000 entries), a non-elevated window, and a folder where your account has no access
+        of its own yet.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        <strong className="text-foreground">Where it runs.</strong> Automatically in{" "}
+        <code className={C}>ezz service install</code>,{" "}
+        <code className={C}>ezz service repair</code> and the post-update step of{" "}
+        <code className={C}>ezz update</code> (Windows Server mode). It never makes those commands
+        fail; the result is recorded. By hand: <code className={C}>ezz nginx secure-dir</code> is a
+        read-only check that exits 1 when something is open or needs a review, and{" "}
+        <code className={C}>ezz nginx secure-dir --confirm</code> needs an Administrator PowerShell
+        (it offers to relaunch elevated; it works in Windows Personal mode too).{" "}
+        <code className={C}>--yes</code> never confirms it. <code className={C}>--json</code> prints
+        one JSON document. On Linux it is not needed and prints{" "}
+        <code className={C}>Not needed here</code>.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        <strong className="text-foreground">
+          Reading the status line in <code className={C}>ezz service status</code> (Windows Server).
+        </strong>
+      </p>
+      <ul className="list-disc pl-5 space-y-2 text-sm text-muted leading-relaxed mb-4">
+        <li>
+          <code className={C}>nginx folder permissions: ok (secured C:\nginx, C:\ssl)</code> — fixed
+          by this run or an earlier one. Plain{" "}
+          <code className={C}>nginx folder permissions: ok</code> means nothing needed changing.
+        </li>
+        <li>
+          <code className={C}>nginx folder permissions: ordinary users may be able to change them — &lt;folder&gt;: &lt;reason&gt;</code>{" "}
+          followed by the fix line{" "}
+          <code className={C}>Run ezz nginx secure-dir --confirm from an Administrator PowerShell.</code>
+        </li>
+        <li>
+          <code className={C}>review: &lt;path&gt; — &lt;group&gt;: &lt;why&gt;</code> lines: an
+          explicit grant or a foreign owner to check by hand. <code className={C}>&lt;why&gt;</code>{" "}
+          is one of <code className={C}>an explicit write grant on the folder itself</code>,{" "}
+          <code className={C}>an explicit write grant inside the folder</code> or{" "}
+          <code className={C}>owned by another account, which can grant itself access back</code>.
+        </li>
+        <li>
+          <code className={C}>previous permissions saved to &lt;backup&gt;</code> when an automatic
+          restore did not succeed.
+        </li>
+        <li>
+          No line at all: the step has not run yet on this server. Run{" "}
+          <code className={C}>ezz service repair</code>.
+        </li>
+      </ul>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        <strong className="text-foreground">
+          Output of <code className={C}>ezz nginx secure-dir</code> per folder:
+        </strong>
+      </p>
+      <ul className="list-disc pl-5 space-y-2 text-sm text-muted leading-relaxed mb-4">
+        <li>
+          <code className={C}>secured: ordinary users can no longer change files here</code>
+        </li>
+        <li>
+          <code className={C}>ok: ordinary users cannot change files here</code>
+        </li>
+        <li>
+          <code className={C}>not created yet</code>
+        </li>
+        <li>
+          <code className={C}>needs a review by hand</code>
+        </li>
+        <li>
+          <code className={C}>ordinary users can change files here; --confirm fixes it</code>
+        </li>
+        <li>
+          <code className={C}>NOT fixed</code>
+        </li>
+      </ul>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        On a successful fix it prints{" "}
+        <code className={C}>previous permissions saved to &lt;backup&gt;</code>. If an automatic
+        restore fails it prints{" "}
+        <code className={C}>restore by hand: icacls &quot;&lt;parent&gt;&quot; /restore &quot;&lt;backup&gt;&quot;</code>.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        <strong className="text-foreground">Undo the change.</strong> From an Administrator
+        PowerShell, run{" "}
+        <code className={C}>icacls &quot;&lt;parent&gt;&quot; /restore &quot;&lt;backup&gt;&quot;</code>,
+        where <code className={C}>&lt;parent&gt;</code> is the folder&apos;s parent (
+        <code className={C}>C:\</code> for <code className={C}>C:\nginx</code>) and{" "}
+        <code className={C}>&lt;backup&gt;</code> is the path printed or shown in the status.
+        Example:
+      </p>
+      <CodeBlock lang="powershell" filename="Administrator PowerShell">{`icacls "C:\\" /restore "C:\\ProgramData\\easy-devops\\acl-backups\\nginx-<timestamp>.acl"`}</CodeBlock>
+      <p className="text-sm text-muted leading-relaxed mb-10">
+        Rolling back the npm package does not restore the old permissions. The next{" "}
+        <code className={C}>ezz service repair</code> or update applies the fix again.
       </p>
 
       <h2 id="reboot-without-sign-in" className="text-xl font-bold mt-10 mb-4 text-foreground">
