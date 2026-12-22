@@ -99,16 +99,17 @@ export default function WindowsServerPage() {
         <VersionBadge kind="changed" version="1.4.16" />{" "}
         <VersionBadge kind="changed" version="1.4.17" />{" "}
         <VersionBadge kind="changed" version="1.4.18" />{" "}
-        <VersionBadge kind="changed" version="1.4.19" />
+        <VersionBadge kind="changed" version="1.4.19" />{" "}
+        <VersionBadge kind="changed" version="1.4.20" />
       </h2>
       <div className="mb-6 rounded-xl border border-amber-500/25 bg-amber-500/[0.07] p-5 text-sm">
         <div className="mb-1 font-mono text-[10px] uppercase tracking-[0.16em] text-amber-500">warning</div>
         <p className="text-muted leading-relaxed">
           <strong className="text-foreground">1.4.12 – 1.4.14 on Windows Server are not recommended.</strong>{" "}
-          Upgrade to 1.4.19 or later; 1.4.15 still fails PowerShell scripts inside deploy steps through the helper,
+          Upgrade to 1.4.20 or later; 1.4.15 still fails PowerShell scripts inside deploy steps through the helper,
           1.4.16 refuses Hub process actions and restarts of apps deployed through the helper, 1.4.17 and
-          earlier do not bring PM2 apps back after a reboot without sign-in, and before 1.4.19 any local
-          user could replace <code className={C}>nginx.exe</code> in <code className={C}>C:\nginx</code>.
+          earlier do not bring PM2 apps back after a reboot without sign-in, and before 1.4.20 ordinary
+          local users could add files to (or, before 1.4.19, replace files in) <code className={C}>C:\nginx</code>.
         </p>
       </div>
       <ul className="list-disc pl-5 space-y-2 text-sm text-muted leading-relaxed mb-4">
@@ -150,15 +151,23 @@ export default function WindowsServerPage() {
           <strong className="text-foreground">Before 1.4.19:</strong> any local user could replace{" "}
           <code className={C}>nginx.exe</code> in <code className={C}>C:\nginx</code> on Windows Server
           (and add a DLL or an included <code className={C}>.conf</code>), and since 1.4.18 nginx
-          starts at boot as <code className={C}>SYSTEM</code>. Fixed in 1.4.19. See{" "}
+          starts at boot as <code className={C}>SYSTEM</code>.{" "}
+          <VersionBadge kind="added" version="1.4.19" />
+        </li>
+        <li>
+          <strong className="text-foreground">1.4.19:</strong> the fix could not read{" "}
+          <code className={C}>C:\nginx</code> on Windows Server and reported{" "}
+          <code className={C}>C:\nginx: NOT fixed — the folder has no readable permission entries</code>{" "}
+          (the SSL folder was fixed). Ordinary users could still create files and folders in{" "}
+          <code className={C}>C:\nginx</code>. Fixed in 1.4.20. See{" "}
           <a href="#nginx-folder-permissions" className="text-primary hover:underline">
             nginx and SSL folder permissions
           </a>
           . From an Administrator PowerShell: <code className={C}>cd C:\</code>,{" "}
-          <code className={C}>npm i -g easy-devops@1.4.19</code>,{" "}
+          <code className={C}>npm i -g easy-devops@1.4.20</code>,{" "}
           <code className={C}>ezz service repair</code>,{" "}
           <code className={C}>ezz service status</code>.{" "}
-          <VersionBadge kind="added" version="1.4.19" />
+          <VersionBadge kind="added" version="1.4.20" />
         </li>
       </ul>
       <p className="text-sm text-muted leading-relaxed mb-4">
@@ -202,7 +211,8 @@ ezz service repair`}</CodeBlock>
 
       <h2 id="nginx-folder-permissions" className="text-xl font-bold mt-10 mb-4 text-foreground">
         nginx and SSL folder permissions{" "}
-        <VersionBadge kind="added" version="1.4.19" />
+        <VersionBadge kind="added" version="1.4.19" />{" "}
+        <VersionBadge kind="changed" version="1.4.20" />
       </h2>
       <p className="text-sm text-muted leading-relaxed mb-4">
         Easy DevOps creates <code className={C}>C:\nginx</code> and the SSL folder under the drive
@@ -213,6 +223,22 @@ ezz service repair`}</CodeBlock>
         so a local user who replaces <code className={C}>nginx.exe</code>, drops a DLL or adds an
         included <code className={C}>.conf</code> gets SYSTEM rights.
       </p>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        On Windows Server, <strong className="text-foreground">Users</strong> get inherited{" "}
+        <code className={C}>(CI)(AD)</code> (create folders) and <code className={C}>(CI)(WD)</code>{" "}
+        (create files) on every folder below <code className={C}>C:\</code>. They cannot change{" "}
+        <code className={C}>nginx.exe</code> itself, but they can create files and folders in{" "}
+        <code className={C}>C:\nginx</code> and every subfolder, for example a new{" "}
+        <code className={C}>.conf</code> in <code className={C}>conf\conf.d</code> that nginx,
+        started as SYSTEM, loads. Both are removed the same way; Users keep read and execute.
+      </p>
+      <CodeBlock lang="text" filename="ezz nginx secure-dir (Windows Server, dry run)">{`ezz nginx secure-dir
+nginx and SSL folder permissions (dry run, nothing changed):
+  C:\\nginx: ordinary users can add or change files here; --confirm fixes it
+    Users can create files here (inherited 0x100002, on folders)
+    Users can create folders here (inherited 0x100004, on folders)
+
+To fix it, run this from an Administrator PowerShell: ezz nginx secure-dir --confirm`}</CodeBlock>
       <p className="text-sm text-muted leading-relaxed mb-4">
         <strong className="text-foreground">What it changes.</strong> For each configured folder, in
         this order:
@@ -237,13 +263,15 @@ ezz service repair`}</CodeBlock>
           execute back (<code className={C}>(OI)(CI)RX</code>).
         </li>
         <li>
-          Everything is read back by SID and checked. Windows applies the result to everything inside
-          the folder. Any failed check restores the saved permissions automatically.
+          Everything is read back by SID and checked, including that{" "}
+          <code className={C}>NT SERVICE\EasyDevOps</code> still keeps its Modify grant (1.4.20).
+          Windows applies the result to everything inside the folder. Any failed check restores the
+          saved permissions automatically.
         </li>
       </ol>
       <p className="text-sm text-muted leading-relaxed mb-4">
         <strong className="text-foreground">What it never touches.</strong> SYSTEM, Administrators,
-        your account and the service account. It never uses <code className={C}>/reset</code> or{" "}
+        your account, the service account and CREATOR OWNER. It never uses <code className={C}>/reset</code> or{" "}
         <code className={C}>/inheritance:r</code>. Explicit write grants someone set on purpose, and
         files owned by another account, are reported for review and never changed.
       </p>
@@ -304,10 +332,10 @@ ezz service repair`}</CodeBlock>
       </p>
       <ul className="list-disc pl-5 space-y-2 text-sm text-muted leading-relaxed mb-4">
         <li>
-          <code className={C}>secured: ordinary users can no longer change files here</code>
+          <code className={C}>secured: ordinary users can no longer add or change files here</code>
         </li>
         <li>
-          <code className={C}>ok: ordinary users cannot change files here</code>
+          <code className={C}>ok: ordinary users cannot add or change files here</code>
         </li>
         <li>
           <code className={C}>not created yet</code>
@@ -316,7 +344,7 @@ ezz service repair`}</CodeBlock>
           <code className={C}>needs a review by hand</code>
         </li>
         <li>
-          <code className={C}>ordinary users can change files here; --confirm fixes it</code>
+          <code className={C}>ordinary users can add or change files here; --confirm fixes it</code>
         </li>
         <li>
           <code className={C}>NOT fixed</code>
@@ -327,6 +355,17 @@ ezz service repair`}</CodeBlock>
         <code className={C}>previous permissions saved to &lt;backup&gt;</code>. If an automatic
         restore fails it prints{" "}
         <code className={C}>restore by hand: icacls &quot;&lt;parent&gt;&quot; /restore &quot;&lt;backup&gt;&quot;</code>.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-4">
+        <strong className="text-foreground">Check it with icacls.</strong> Before,{" "}
+        <code className={C}>icacls C:\nginx</code> shows{" "}
+        <code className={C}>BUILTIN\Users:(I)(CI)(AD)</code> and{" "}
+        <code className={C}>BUILTIN\Users:(I)(CI)(WD)</code>. After, Users shows only{" "}
+        <code className={C}>BUILTIN\Users:(OI)(CI)(RX)</code> on the folder and{" "}
+        <code className={C}>(I)(OI)(CI)(RX)</code> / <code className={C}>(I)(RX)</code> inside it.
+        SYSTEM, Administrators, your account, <code className={C}>NT SERVICE\EasyDevOps</code> and
+        CREATOR OWNER are still listed (no longer marked <code className={C}>(I)</code>, because
+        inheritance was copied).
       </p>
       <p className="text-sm text-muted leading-relaxed mb-4">
         <strong className="text-foreground">Undo the change.</strong> From an Administrator

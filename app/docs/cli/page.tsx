@@ -279,7 +279,7 @@ export default function CliPage() {
             <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz nginx owner-fix --confirm<br />ezz nginx startup-cleanup --confirm</td>
           </tr>
           <tr>
-            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">nginx secure-dir [--confirm]{" "}<VersionBadge kind="added" version="1.4.19" /></td>
+            <td className="py-2.5 px-4 font-mono text-xs text-primary whitespace-nowrap">nginx secure-dir [--confirm]{" "}<VersionBadge kind="added" version="1.4.19" />{" "}<VersionBadge kind="changed" version="1.4.20" /></td>
             <td className="py-2.5 px-4 text-xs text-muted">Windows. Without <code className={C}>--confirm</code> it is a read-only check of the nginx and SSL folders that exits 1 when something is open or needs a review. <code className={C}>--confirm</code> removes inherited write access for Users and Authenticated Users and gives them read and execute back; it saves the current permissions to <code className={C}>&lt;dataDir&gt;/acl-backups/</code> first, restores them on failure, and reports explicit grants or foreign owners without changing them. Needs an Administrator PowerShell (it offers to relaunch elevated; it works in Windows Personal mode too). <code className={C}>--yes</code> never confirms it; <code className={C}>--json</code> prints one JSON document. Linux prints Not needed here.</td>
             <td className="py-2.5 px-4 font-mono text-[11px] text-foreground">ezz nginx secure-dir<br />ezz nginx secure-dir --confirm<br />ezz nginx secure-dir --json</td>
           </tr>

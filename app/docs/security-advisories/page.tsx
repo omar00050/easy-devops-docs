@@ -5,7 +5,7 @@ import VersionBadge from "@/components/VersionBadge";
 
 export const metadata: Metadata = {
   title: "Security advisories",
-  description: "Affected versions, security fixes and upgrade instructions for Easy DevOps security releases, including the 1.4.19 nginx and SSL folder permissions fix and the 1.4.7 recovery for servers broken by the 1.4.4–1.4.6 upgrades.",
+  description: "Affected versions, security fixes and upgrade instructions for Easy DevOps security releases, including the 1.4.19 and 1.4.20 nginx and SSL folder permissions fix and the 1.4.7 recovery for servers broken by the 1.4.4–1.4.6 upgrades.",
   alternates: { canonical: "/docs/security-advisories" },
 };
 
@@ -13,11 +13,12 @@ export default function SecurityAdvisoriesPage() {
   return (
     <DocPage section="Operations" title="Security advisories" description="Check which installations are affected and what to do on each server.">
       <h2 id="v1-4-19" className="text-xl font-bold mb-4">
-        1.4.19: nginx and SSL folder permissions on Windows{" "}
-        <VersionBadge kind="added" version="1.4.19" />
+        1.4.19 and 1.4.20: nginx and SSL folder permissions on Windows{" "}
+        <VersionBadge kind="added" version="1.4.19" />{" "}
+        <VersionBadge kind="changed" version="1.4.20" />
       </h2>
       <p className="text-sm leading-relaxed mb-4">
-        <strong>Affected: Windows only, versions before 1.4.19. Linux is not affected.</strong>{" "}
+        <strong>Affected: Windows only, versions before 1.4.20. Linux is not affected.</strong>{" "}
         Windows Server mode is the most exposed: since 1.4.18 the service starts nginx at boot as{" "}
         <code>SYSTEM</code>. Easy DevOps creates <code>C:\nginx</code> and the SSL folder under the
         drive root, so they inherit <code>C:\</code>&apos;s permissions. On Windows Server,{" "}
@@ -27,17 +28,25 @@ export default function SecurityAdvisoriesPage() {
         privilege escalation.
       </p>
       <p className="text-sm leading-relaxed mb-4">
-        <strong>Fixed in 1.4.19.</strong> Inherited write access for <code>Users</code> and{" "}
-        <code>Authenticated Users</code> is removed from the configured nginx and SSL folders. The
-        current permissions are saved to <code>&lt;dataDir&gt;\acl-backups\</code> first and restored
-        automatically if a check fails. SYSTEM, Administrators, your account and the service account
-        are never touched. Explicit write grants and files owned by another account are reported for
-        review and never changed.
+        <strong>Fixed in 1.4.19 and 1.4.20.</strong> Inherited write access for <code>Users</code>{" "}
+        and <code>Authenticated Users</code> is removed from the configured nginx and SSL folders.
+        1.4.19 fixed this except for <code>C:\nginx</code> on Windows Server, where the folder could
+        not be read and <code>ezz nginx secure-dir</code> reported{" "}
+        <code>C:\nginx: NOT fixed — the folder has no readable permission entries</code> (the SSL
+        folder was fixed). Ordinary users could still create files and folders in{" "}
+        <code>C:\nginx</code>. 1.4.20 completes the fix: it reads the full permission output and
+        checks the service account&apos;s Modify grant after a fix.
+      </p>
+      <p className="text-sm leading-relaxed mb-4">
+        The current permissions are saved to <code>&lt;dataDir&gt;\acl-backups\</code> first and
+        restored automatically if a check fails. SYSTEM, Administrators, your account, the service
+        account and CREATOR OWNER are never touched. Explicit write grants and files owned by another
+        account are reported for review and never changed.
       </p>
       <h3 id="upgrade-1-4-19" className="text-lg font-bold mt-8 mb-3">What to do</h3>
       <p className="text-sm leading-relaxed mb-4">
         On Windows Server, from an Administrator PowerShell: upgrade with{" "}
-        <code>cd C:\</code>, <code>npm i -g easy-devops@1.4.19</code>, run{" "}
+        <code>cd C:\</code>, <code>npm i -g easy-devops@1.4.20</code>, run{" "}
         <code>ezz service repair</code>, then check with <code>ezz service status</code>.{" "}
         <code>ezz service status</code> should show{" "}
         <code>nginx folder permissions: ok (secured C:\nginx, C:\ssl)</code>. On Windows Personal

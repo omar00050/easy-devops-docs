@@ -2459,7 +2459,8 @@ pm2 resurrect`}</CodeBlock>
 
       <h3 id="nginx-folder-permissions-status" className="text-base font-bold mt-8 mb-3 text-foreground">
         ezz service status: nginx folder permissions: ordinary users may be able to change them{" "}
-        <VersionBadge kind="added" version="1.4.19" />
+        <VersionBadge kind="added" version="1.4.19" />{" "}
+        <VersionBadge kind="changed" version="1.4.20" />
       </h3>
       <p className="text-sm text-muted leading-relaxed mb-2">
         <strong className="text-foreground">Symptom.</strong> On Windows Server,{" "}
@@ -2496,6 +2497,151 @@ ezz nginx secure-dir --confirm`}</CodeBlock>
           nginx and SSL folder permissions
         </a>
         .
+      </p>
+
+      <h3 id="nginx-folder-no-readable-entries" className="text-base font-bold mt-8 mb-3 text-foreground">
+        ezz nginx secure-dir: C:\nginx: NOT fixed — the folder has no readable permission entries{" "}
+        <VersionBadge kind="added" version="1.4.20" />
+      </h3>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Symptom.</strong> On Windows Server with 1.4.19,{" "}
+        <code className={C}>ezz nginx secure-dir</code> reports{" "}
+        <code className={C}>C:\nginx: NOT fixed — the folder has no readable permission entries</code>{" "}
+        while the SSL folder is read and fixed. Ordinary users can still create files and folders in{" "}
+        <code className={C}>C:\nginx</code>.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Cause.</strong> 1.4.19 kept only the last 64 KiB of the
+        permission listing. <code className={C}>C:\nginx</code> with many subfolders is larger, so
+        its own entries at the start of the listing were lost. The closing line survived, so the
+        read looked complete but empty.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Fix.</strong> Upgrade to 1.4.20 from an Administrator
+        PowerShell, then run <code className={C}>ezz nginx secure-dir</code> and{" "}
+        <code className={C}>ezz nginx secure-dir --confirm</code>:
+      </p>
+      <CodeBlock lang="powershell" filename="Administrator PowerShell">{`cd C:\\
+npm i -g easy-devops@1.4.20
+ezz service repair
+ezz service status
+ezz nginx secure-dir
+ezz nginx secure-dir --confirm`}</CodeBlock>
+      <p className="text-sm text-muted leading-relaxed mb-8">
+        1.4.20 reads the full permission output and checks the service account&apos;s Modify grant
+        after a fix. See{" "}
+        <a href="/docs/windows-server#nginx-folder-permissions" className="text-primary hover:underline">
+          nginx and SSL folder permissions
+        </a>
+        .
+      </p>
+
+      <h3 id="linux-nginx-binary-not-found" className="text-base font-bold mt-8 mb-3 text-foreground">
+        Linux: nginx binary not found right after installing nginx (Debian){" "}
+        <VersionBadge kind="added" version="1.4.20" />
+      </h3>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Symptom.</strong> On Debian, right after{" "}
+        <code className={C}>apt-get install nginx</code>, Easy DevOps reports{" "}
+        <code className={C}>nginx binary not found</code> or{" "}
+        <code className={C}>nginx ✗ not installed</code>.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Cause.</strong> Debian leaves{" "}
+        <code className={C}>/usr/sbin</code> off an ordinary user&apos;s PATH. nginx is installed
+        there, so Easy DevOps did not find it.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-8">
+        <strong className="text-foreground">Fix.</strong> Fixed in 1.4.20: Easy DevOps appends{" "}
+        <code className={C}>/usr/local/sbin</code>, <code className={C}>/usr/sbin</code> and{" "}
+        <code className={C}>/sbin</code> to its own PATH on Linux, after yours. On older versions,
+        run the command with the full PATH or upgrade to 1.4.20.
+      </p>
+
+      <h3 id="linux-nginx-test-pid-permission" className="text-base font-bold mt-8 mb-3 text-foreground">
+        Linux: nginx -t says test failed: open() &quot;/run/nginx.pid&quot; failed (13: Permission denied){" "}
+        <VersionBadge kind="added" version="1.4.20" />
+      </h3>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Symptom.</strong> On Linux,{" "}
+        <code className={C}>ezz nginx test</code> says{" "}
+        <code className={C}>test failed</code> with{" "}
+        <code className={C}>
+          [emerg] open() &quot;/run/nginx.pid&quot; failed (13: Permission denied)
+        </code>
+        , and adding a domain in the dashboard answers{" "}
+        <code className={C}>403 elevation_required</code>.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Cause.</strong> nginx 1.26 prints that line as{" "}
+        <code className={C}>[emerg]</code> for a non-root test of a valid config. 1.4.19 and earlier
+        treated it as a failure. Only that exact line is now forgiven; any other{" "}
+        <code className={C}>[emerg]</code> is still an error. Fixed in 1.4.20.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-8">
+        <strong className="text-foreground">Fix.</strong> Upgrade to 1.4.20.
+      </p>
+
+      <h3 id="linux-writes-refused-after-permissions" className="text-base font-bold mt-8 mb-3 text-foreground">
+        Linux: Run it as the user that owns the nginx and SSL folders, or with sudo … after Settings → Linux Permissions{" "}
+        <VersionBadge kind="added" version="1.4.20" />
+      </h3>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Symptom.</strong> Right after Settings → Linux
+        Permissions, nginx, SSL and domain commands are refused with{" "}
+        <code className={C}>
+          Run it as the user that owns the nginx and SSL folders, or with sudo …
+        </code>
+        .
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Cause.</strong> The access check tested{" "}
+        <code className={C}>/etc/nginx</code>, which the setup never hands over; it grants only{" "}
+        <code className={C}>/etc/nginx/conf.d</code> and the SSL folder. Fixed in 1.4.20: Linux now
+        checks the folders Easy DevOps actually writes. With <code className={C}>--json</code> that
+        refusal is one JSON document.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-8">
+        <strong className="text-foreground">Fix.</strong> Upgrade to 1.4.20. Do not change ownership
+        of <code className={C}>/etc/nginx</code>; only <code className={C}>/etc/nginx/conf.d</code>{" "}
+        and the SSL folder are used.
+      </p>
+
+      <h3 id="linux-pm2-apps-down-after-reboot" className="text-base font-bold mt-8 mb-3 text-foreground">
+        Linux: PM2 apps stay down after a reboot (boot restore: skipped - pm2 not installed){" "}
+        <VersionBadge kind="added" version="1.4.20" />
+      </h3>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Symptom.</strong> On Linux, PM2 apps stay down after a
+        reboot. The daemon log has{" "}
+        <code className={C}>boot restore: skipped - pm2 not installed</code>, while the reboot check
+        says all is well. <code className={C}>ezz service status</code> can warn{" "}
+        <code className={C}>pm2 is in a folder the background service cannot see</code>.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Cause.</strong> The systemd service did not have the
+        user&apos;s PATH, so a PM2 installed with your Node (nvm, a custom npm prefix) was invisible
+        to it.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Fix.</strong> Upgrade to 1.4.20 and run{" "}
+        <code className={C}>ezz service repair</code> once. It writes your PATH into the unit, and
+        the reboot check warns when saved apps exist but the service cannot see pm2. Check the boot
+        restore log:
+      </p>
+      <CodeBlock lang="bash" filename="Linux">{`journalctl -u easy-devops -b | grep "boot restore"
+# expect: [pm2] boot restore: 1 of 1 apps online`}</CodeBlock>
+      <p className="text-sm text-muted leading-relaxed mb-2">
+        <strong className="text-foreground">Apps also stopped after a repair or an update (before 1.4.20).</strong>{" "}
+        After a reboot, PM2 ran inside the <code className={C}>easy-devops</code> service, so every{" "}
+        <code className={C}>ezz service repair</code>, <code className={C}>ezz update</code> or{" "}
+        <code className={C}>ezz runtime update</code> stopped all apps with it. 1.4.20 sets{" "}
+        <code className={C}>KillMode=process</code> in the unit (the same repair writes it); until then,{" "}
+        <code className={C}>pm2 resurrect</code> brings them back.
+      </p>
+      <p className="text-sm text-muted leading-relaxed mb-8">
+        Run <code className={C}>ezz service repair</code> once after upgrading, then check{" "}
+        <code className={C}>ezz service status</code>.
       </p>
 
       <h3 id="unused-renewal" className="text-base font-bold mt-8 mb-3 text-foreground">
